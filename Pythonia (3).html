@@ -1,0 +1,2115 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pythonia</title>
+<meta name="claude:search" content="A pixel-art fantasy RPG that teaches Python from zero to professional level. The player creates a hero, travels through nine realms, and defeats a monster in each quest by writing real Python that runs in the browser. Thai-language lessons, XP, levels, hints, and a final boss project. Also known as a learn-to-code adventure game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Pixelify+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js">
+<link rel="preload" as="fetch" crossorigin href="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.asm.wasm">
+<link rel="preload" as="fetch" crossorigin href="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/python_stdlib.zip">
+<style>
+:root {
+  /* Dusk-lit fantasy: night-indigo world, parchment lesson scrolls, ember accent. */
+  --ink: #15131f;
+  --night: #1f1c33;
+  --night-2: #2a2645;
+  --line: #3b3660;
+  --parch: #efe3c4;
+  --parch-ink: #2a2233;
+  --parch-dim: #6b5f5a;
+  --mist: #aaa2cc;
+  --ember: #f08a3c;
+  --ember-dk: #b9561b;
+  --moss: #6fbf73;
+  --blood: #e0524a;
+  --gold: #f2c14e;
+  --font-display: "Pixelify Sans", "IBM Plex Sans Thai", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans Thai", system-ui, sans-serif;
+  --font-code: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--ink);
+  background-image: radial-gradient(1px 1px at 20% 30%, #ffffff30 50%, transparent 51%),
+    radial-gradient(1px 1px at 70% 60%, #ffffff22 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 40% 80%, #ffffff28 50%, transparent 51%);
+  background-size: 180px 180px, 260px 260px, 320px 320px;
+  color: var(--parch);
+  font: 400 16px/1.65 var(--font-body);
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+canvas { image-rendering: pixelated; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; text-wrap: balance; margin: 0; line-height: 1.25; }
+code, pre, textarea { font-family: var(--font-code); }
+
+/* ---------- top bar ---------- */
+.bar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+  padding: 10px 16px; background: var(--night); border-bottom: 4px solid var(--line);
+}
+.logo {
+  background: none; border: 0; padding: 0; font: 700 22px var(--font-display); letter-spacing: .08em; color: var(--ember);
+}
+.chip { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.chip b { display: block; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.chip small { color: var(--mist); display: block; line-height: 1.2; }
+.meters { display: flex; gap: 14px; flex: 1 1 280px; min-width: 220px; }
+.meter { flex: 1; min-width: 90px; }
+.meter label { display: flex; justify-content: space-between; font-size: 12px; color: var(--mist); font-variant-numeric: tabular-nums; }
+.track { height: 12px; background: var(--ink); border: 2px solid var(--line); }
+.track i { display: block; height: 100%; width: 0; transition: width .4s steps(8); }
+.hp i { background: var(--blood); }
+.xp i { background: var(--gold); }
+.gold { font: 600 16px var(--font-display); color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gold::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; background: var(--gold); box-shadow: inset -3px -3px 0 #b88a1c; border-radius: 50%; }
+.pill { font-size: 12px; padding: 2px 10px; border: 2px solid var(--line); color: var(--mist); }
+.pill.ok { color: var(--moss); border-color: #3f6e45; }
+.pill.err { color: var(--blood); border-color: #7b3430; }
+
+/* ---------- buttons ---------- */
+.btn {
+  background: var(--night-2); border: 3px solid var(--line); padding: 8px 16px;
+  box-shadow: 0 4px 0 var(--ink); transition: transform .08s, background .15s;
+}
+.btn:hover:not(:disabled) { background: #342f58; }
+.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.go { background: var(--ember); border-color: #ffb069; color: #25140a; font-weight: 600; box-shadow: 0 4px 0 var(--ember-dk); }
+.btn.go:hover:not(:disabled) { background: #ff9d57; }
+.btn.sm { padding: 4px 12px; font-size: 14px; }
+.btn.ghost { background: transparent; }
+
+/* ---------- intro ---------- */
+.intro { max-width: 720px; margin: 0 auto; padding: 40px 16px 80px; display: grid; gap: 24px; }
+.intro h1 { font-size: clamp(40px, 9vw, 72px); color: var(--ember); letter-spacing: .06em; }
+.intro .lead { font-size: 18px; max-width: 60ch; color: var(--parch); }
+.intro .lead em { color: var(--gold); font-style: normal; }
+.field { display: grid; gap: 6px; }
+.field > span { font: 600 14px var(--font-display); color: var(--mist); letter-spacing: .06em; }
+.field input[type=text] {
+  background: var(--night); border: 3px solid var(--line); color: var(--parch);
+  padding: 10px 14px; font: 500 18px var(--font-body); max-width: 360px;
+}
+.classes { display: flex; flex-wrap: wrap; gap: 12px; }
+.cls {
+  display: grid; justify-items: center; gap: 4px; padding: 12px 16px; min-width: 120px;
+  background: var(--night); border: 3px solid var(--line);
+}
+.cls[aria-pressed=true] { border-color: var(--ember); background: var(--night-2); }
+.cls small { color: var(--mist); }
+
+/* ---------- map ---------- */
+.map { max-width: 880px; margin: 0 auto; padding: 24px 16px 80px; display: grid; gap: 20px; }
+.resume {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;
+  padding: 16px 20px; background: var(--night); border: 3px solid var(--line);
+}
+.resume h2 { font-size: 22px; }
+.resume p { margin: 2px 0 0; color: var(--mist); }
+.realms { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.realm { position: relative; padding: 0 0 22px 0; }
+.realm::before { /* road between nodes */
+  content: ""; position: absolute; left: 39px; top: 80px; bottom: -4px; width: 0;
+  border-left: 4px dashed var(--line);
+}
+.realm:last-child::before { display: none; }
+.realm-head {
+  position: relative; width: 100%; text-align: left; display: grid; grid-template-columns: 80px 1fr auto; gap: 14px; align-items: center;
+  background: var(--night); border: 3px solid var(--line); padding: 10px 14px 10px 10px;
+}
+.realm-head:hover:not([disabled]) { border-color: var(--mist); }
+.realm.cleared .realm-head { border-color: #3f6e45; }
+.realm.current .realm-head { border-color: var(--ember); }
+.realm.locked .realm-head { opacity: .55; cursor: not-allowed; }
+.realm.locked canvas { filter: grayscale(1) brightness(.5); }
+.badge { width: 80px; height: 80px; display: grid; place-items: center; background: var(--ink); border: 3px solid var(--line); position: relative; }
+.badge b { position: absolute; left: -3px; top: -3px; background: var(--ember); color: #25140a; font: 700 13px var(--font-display); padding: 0 6px; }
+.realm-head h3 { font-size: 20px; }
+.realm-head p { margin: 2px 0 6px; color: var(--mist); font-size: 14px; }
+.pips { display: flex; gap: 4px; flex-wrap: wrap; }
+.pips i { width: 12px; height: 12px; background: var(--ink); border: 2px solid var(--line); }
+.pips i.on { background: var(--moss); border-color: #3f6e45; }
+.realm-head .count { font: 600 14px var(--font-display); color: var(--mist); font-variant-numeric: tabular-nums; }
+.quests { list-style: none; margin: 10px 0 0 94px; padding: 0; display: grid; gap: 8px; }
+.qrow {
+  width: 100%; display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; text-align: left;
+  background: var(--night); border: 2px solid var(--line); padding: 8px 12px;
+}
+.qrow:hover:not([disabled]) { background: var(--night-2); }
+.qrow[disabled] { opacity: .45; cursor: not-allowed; }
+.qrow .n { font: 600 14px var(--font-display); color: var(--mist); }
+.qrow small { display: block; color: var(--mist); }
+.qrow .st { font: 600 13px var(--font-display); }
+.qrow .st.win { color: var(--moss); }
+.qrow .st.next { color: var(--ember); }
+
+/* ---------- quest screen ---------- */
+.quest { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px; padding: 20px 16px 80px; max-width: 1360px; margin: 0 auto; align-items: start; }
+.scroll {
+  background: var(--parch); color: var(--parch-ink); padding: 26px 28px 28px;
+  border: 4px solid #c9b37c; box-shadow: 6px 6px 0 var(--ink); display: grid; gap: 14px;
+}
+.crumb { font: 500 13px var(--font-display); letter-spacing: .06em; color: var(--parch-dim); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.scroll h1 { font-size: 30px; color: var(--ember-dk); }
+.story { margin: 0; padding-left: 14px; border-left: 4px solid #c9b37c; font-style: italic; color: var(--parch-dim); }
+.lesson p, .task p { margin: 0 0 10px; max-width: 68ch; }
+.lesson ul { margin: 0 0 10px; padding-left: 22px; }
+.scroll code { background: #e0d1a6; padding: 1px 6px; font-size: .9em; color: #4a2a14; }
+.scroll pre { margin: 0 0 12px; padding: 12px 14px; background: #2b2438; color: var(--parch); overflow-x: auto; font-size: 13.5px; line-height: 1.55; }
+.scroll pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+.tbl { overflow-x: auto; margin: 0 0 12px; }
+.tbl table { border-collapse: collapse; font-size: 14px; min-width: 100%; }
+.tbl th, .tbl td { border: 2px solid #c9b37c; padding: 4px 10px; text-align: left; }
+.tbl th { background: #e0d1a6; }
+.task { background: #f7efd6; border: 3px solid var(--ember-dk); padding: 14px 16px 6px; }
+.task h2 { font-size: 16px; letter-spacing: .08em; color: var(--ember-dk); margin-bottom: 6px; }
+.stepnav { display: flex; justify-content: space-between; gap: 8px; }
+.scroll .btn { background: #e0d1a6; border-color: #c9b37c; color: var(--parch-ink); box-shadow: 0 4px 0 #b9a46c; }
+
+.arena { display: grid; gap: 14px; min-width: 0; position: sticky; top: 74px; }
+.stage {
+  position: relative; display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; align-items: center;
+  padding: 16px 20px; background: linear-gradient(180deg, #2f2a55 0%, #3a3366 62%, #2b3a38 62%, #23302f 100%); border: 4px solid var(--line);
+  overflow: hidden;
+}
+.stage canvas.mon { grid-row: 1 / span 3; animation: bob 1.6s steps(2) infinite; }
+.stage.dead canvas.mon { animation: dissolve .9s steps(6) forwards; }
+.stage.hit canvas.mon { animation: shake .35s steps(4); }
+@keyframes bob { 50% { transform: translateY(-6px); } }
+@keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes dissolve { to { opacity: 0; transform: translateY(24px) scale(.8); filter: brightness(2.5); } }
+.mname { font: 600 18px var(--font-display); }
+.mhp { height: 14px; background: var(--ink); border: 2px solid var(--line); max-width: 280px; }
+.mhp i { display: block; height: 100%; width: 100%; background: var(--blood); transition: width .6s steps(8); }
+.stage.dead .mhp i { width: 0; }
+.reward { font-size: 13px; color: var(--mist); }
+.float { position: absolute; right: 18px; top: 12px; font: 700 22px var(--font-display); color: var(--gold); animation: rise 1.4s ease-out forwards; text-shadow: 2px 2px 0 var(--ink); }
+@keyframes rise { from { transform: translateY(14px); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(-14px); opacity: 0; } }
+
+.editor { background: #181526; border: 4px solid var(--line); }
+.etool { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 12px; background: var(--night); border-bottom: 3px solid var(--line); font-size: 13px; color: var(--mist); }
+.ed { display: grid; grid-template-columns: 44px minmax(0, 1fr); height: clamp(190px, 34dvh, 360px); }
+.gut, .hl, .ta { margin: 0; padding: 12px 0; font: var(--fs, 14px)/var(--lh, 22px) var(--font-code); }
+.gut { text-align: right; padding-right: 10px; color: #5f5a86; overflow: hidden; background: #141223; user-select: none; white-space: pre; }
+.cwrap { position: relative; overflow: hidden; }
+.hl, .ta { position: absolute; inset: 0; padding-left: 12px; padding-right: 12px; white-space: pre; tab-size: 4; letter-spacing: 0; border: 0; }
+.hl { overflow: hidden; pointer-events: none; color: #e9dfc2; }
+.ta { overflow: auto; background: transparent; color: transparent; caret-color: var(--gold); resize: none; outline: none; }
+.ta::selection { background: #f08a3c55; color: transparent; }
+.tk-c { color: #7e78a8; font-style: italic; }
+.tk-s { color: #8fd58f; }
+.tk-k { color: #f08a3c; }
+.tk-n { color: #f2c14e; }
+.tk-f { color: #7fc6ff; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.hintbox, .solbox { background: var(--night); border: 3px dashed var(--mist); padding: 10px 14px; font-size: 15px; }
+.solbox pre { margin: 8px 0 0; padding: 10px; background: #181526; overflow-x: auto; font-size: 13px; }
+.console { background: #0f0d19; border: 3px solid var(--line); padding: 10px 14px; min-height: 76px; max-height: clamp(90px, 20dvh, 240px); overflow: auto; font: 13.5px/1.55 var(--font-code); white-space: pre-wrap; overflow-wrap: anywhere; }
+.console .dim { color: var(--mist); }
+.console .err { color: var(--blood); }
+.console .lbl { display: block; color: var(--mist); font: 600 12px var(--font-display); letter-spacing: .08em; margin: 6px 0 2px; }
+.verdict { padding: 12px 16px; border: 3px solid; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.verdict.win { border-color: #3f6e45; background: #1c2d22; }
+.verdict.lose { border-color: #7b3430; background: #2e1a22; }
+.verdict b { font-family: var(--font-display); font-size: 18px; }
+
+/* ---------- modal ---------- */
+.modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: #0a0812d0; }
+.modal .box { max-width: 460px; width: 100%; background: var(--night); border: 4px solid var(--ember); padding: 24px; display: grid; gap: 14px; justify-items: start; }
+.modal h2 { font-size: 28px; color: var(--ember); }
+.modal p { margin: 0; }
+.modal .box.final { max-width: 560px; border-color: var(--gold); }
+.modal .box.final h2 { color: var(--gold); }
+.statrow { display: flex; gap: 20px; flex-wrap: wrap; font: 600 16px var(--font-display); color: var(--mist); }
+.statrow b { color: var(--parch); }
+
+@media (max-width: 960px) {
+  .quest { grid-template-columns: minmax(0, 1fr); }
+  .arena { position: static; }
+  .scroll { padding: 20px 18px 22px; }
+}
+@media (max-width: 560px) {
+  .realm-head { grid-template-columns: 64px 1fr; }
+  .realm-head .count { grid-column: 2; }
+  .badge { width: 64px; height: 64px; }
+  .realm::before { left: 31px; top: 70px; }
+  .quests { margin-left: 24px; }
+  .stage { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .stage canvas.mon { grid-row: auto; }
+}
+
+/* ---------- no-copy guard, toggles, toast ---------- */
+.scroll, .editor, .solbox, .console, .hintbox { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ta { -webkit-user-select: text; user-select: text; }
+.tog[aria-pressed=false] { opacity: .55; text-decoration: line-through; }
+.tog[aria-pressed=true] { border-color: var(--ember); }
+.sndbtns { display: flex; gap: 8px; }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); z-index: 60; max-width: calc(100vw - 32px);
+  background: var(--night-2); border: 3px solid var(--ember); padding: 10px 16px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: center; }
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+.modal .box { max-height: calc(100dvh - 32px); overflow: auto; }
+
+/* ---------- fit every screen ---------- */
+img, canvas, pre, table { max-width: 100%; }
+.scroll { overflow-wrap: anywhere; }
+@media (min-width: 961px) {
+  .quest { padding-bottom: 32px; }
+  .scroll { max-height: calc(100dvh - 118px); overflow-y: auto; position: sticky; top: 74px; scrollbar-color: #c9b37c #efe3c4; }
+  .stage canvas.mon { width: 80px; height: auto; }
+}
+@media (min-width: 961px) and (max-height: 720px) {
+  .arena { position: static; }
+  .scroll { position: static; max-height: none; }
+}
+@media (max-width: 960px) {
+  .quest { padding: 14px 12px 60px; gap: 14px; }
+  .scroll { padding: 18px 16px 20px; }
+  .scroll h1 { font-size: 26px; }
+  .ed { height: clamp(200px, 36dvh, 320px); }
+}
+@media (max-width: 720px) {
+  .bar { gap: 8px 12px; padding: 8px 12px; }
+  .logo { font-size: 18px; }
+  .meters { order: 9; flex: 1 1 100%; }
+  .pystatus { font-size: 11px; }
+  .sndbtns { order: 8; }
+  .map, .intro { padding-left: 12px; padding-right: 12px; }
+  .resume { padding: 14px; }
+  .stage { padding: 12px; }
+  .stage canvas.mon { width: 72px; height: auto; }
+}
+@media (pointer: coarse) {
+  .btn { padding: 11px 16px; min-height: 44px; }
+  .btn.sm { padding: 8px 12px; min-height: 40px; }
+  .qrow, .realm-head { min-height: 52px; }
+  .ta, .hl, .gut { --fs: 16px; --lh: 24px; } /* 16px stops iOS zooming into the editor */
+}
+@media (max-width: 380px) {
+  .actions .btn { flex: 1 1 calc(50% - 10px); padding-left: 8px; padding-right: 8px; }
+  .scroll h1 { font-size: 22px; }
+  .intro h1 { font-size: 36px; }
+  .cls { min-width: 96px; padding: 10px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .arena { position: static; }
+  .scroll { position: static; max-height: none; }
+  .ed { height: 180px; }
+  .bar { position: static; }
+}
+
+/* ---------- full-screen effects ---------- */
+#fx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 45; }
+#flash { position: fixed; inset: 0; z-index: 46; pointer-events: none; opacity: 0; }
+#flash.go { animation: flash 450ms ease-out forwards; }
+@keyframes flash { 0% { opacity: .85; } 100% { opacity: 0; } }
+#app.shake { animation: shake-screen .45s steps(8); }
+@keyframes shake-screen { 12% { transform: translate(-6px, 3px); } 37% { transform: translate(6px, -3px); } 62% { transform: translate(-4px, 2px); } 87% { transform: translate(3px, -2px); } }
+.hp.low { animation: lowhp 1s steps(2) infinite; }
+@keyframes lowhp { 50% { box-shadow: 0 0 0 2px var(--blood); } }
+.rays { position: absolute; left: 50%; top: 50%; width: 520px; height: 520px; margin: -260px 0 0 -260px; z-index: -1; opacity: .35;
+  background: repeating-conic-gradient(from 0deg, var(--gold) 0 8deg, transparent 8deg 24deg); border-radius: 50%;
+  -webkit-mask: radial-gradient(circle, #000 0 20%, transparent 68%); mask: radial-gradient(circle, #000 0 20%, transparent 68%); animation: spin 14s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.modal .box { position: relative; isolation: isolate; animation: pop .35s steps(5); }
+@keyframes pop { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+.quest, .map, .title, .intro { animation: enter .35s ease-out; }
+@keyframes enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ---------- battle stage ---------- */
+.stage { display: block; padding: 14px 16px 12px; }
+.stage .field { position: relative; display: flex; justify-content: space-between; align-items: flex-end; min-height: 84px; padding: 0 6%; }
+.stage .field canvas { width: clamp(60px, 15vw, 92px); height: auto; grid-row: auto; }
+.stage canvas.hero-cv { animation: bob 1.8s steps(2) infinite .4s; }
+.stage canvas.mon { animation: bob 1.6s steps(2) infinite; }
+.stage .info { display: grid; gap: 4px; margin-top: 8px; }
+.stage.atk canvas.hero-cv { animation: lunge .6s steps(8); }
+.stage.lose canvas.mon { animation: mlunge .6s steps(8); }
+.stage.lose canvas.hero-cv { animation: hurt .55s steps(5) .2s; }
+@keyframes lunge { 0%, 100% { transform: none; } 45%, 55% { transform: translateX(var(--lunge, 80px)); } }
+@keyframes mlunge { 0%, 100% { transform: none; } 45%, 55% { transform: translateX(calc(var(--lunge, 80px) * -1)); } }
+@keyframes hurt { 20% { transform: translateX(-10px); filter: brightness(3) sepia(1) saturate(8) hue-rotate(-40deg); } 60% { transform: translateX(6px); filter: brightness(2) sepia(1) saturate(6) hue-rotate(-40deg); } 100% { transform: none; } }
+.stage .slash { position: absolute; top: 4px; bottom: 4px; width: 8px; margin-left: -4px; opacity: 0; pointer-events: none;
+  background: #fff; box-shadow: 0 0 0 3px #ffd98a; transform: rotate(35deg) scaleY(0); }
+.stage .slash.go { animation: slash .35s steps(5) forwards; }
+@keyframes slash { 0% { opacity: 1; transform: rotate(35deg) scaleY(0); } 50% { opacity: 1; transform: rotate(35deg) scaleY(1.2); } 100% { opacity: 0; transform: rotate(35deg) scaleY(1.2); } }
+.stage.dead canvas.mon { animation: dissolve .8s steps(6) forwards; }
+
+/* ---------- map glow ---------- */
+.realm.current .realm-head { animation: glow 2.2s ease-in-out infinite; }
+.realm.current .badge canvas { animation: bob 1.6s steps(2) infinite; }
+@keyframes glow { 50% { box-shadow: 0 0 0 3px #f08a3c55, 0 0 22px #f08a3c44; } }
+.qrow .st.next { animation: blink 1.2s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .45; } }
+
+/* ---------- title / save slots ---------- */
+.title { position: relative; max-width: 760px; margin: 0 auto; padding: 36px 16px 150px; display: grid; gap: 20px; justify-items: center; text-align: center; min-height: calc(100dvh - 4px); align-content: start; }
+.logo-big { font-size: clamp(44px, 12vw, 96px); letter-spacing: .06em; color: var(--ember); display: flex; flex-wrap: wrap; justify-content: center; text-shadow: 4px 4px 0 var(--ember-dk), 0 0 28px #f08a3c66; }
+.logo-big span { display: inline-block; animation: drop .6s steps(6) backwards, flick 3.2s steps(2) infinite; animation-delay: calc(var(--i) * 70ms), calc(var(--i) * 300ms + 1s); }
+@keyframes drop { from { transform: translateY(-60px); opacity: 0; } }
+@keyframes flick { 50% { color: #ffb069; } }
+.tag { margin: 0; color: var(--mist); font-size: 18px; }
+.menu { display: grid; gap: 12px; width: min(100%, 420px); }
+.btn.big { padding: 14px 22px; font-size: 18px; width: 100%; }
+.full { margin: 0; color: var(--gold); font-size: 14px; }
+.saves { width: min(100%, 560px); text-align: left; display: grid; gap: 8px; }
+.saves h2 { font-size: 16px; letter-spacing: .08em; color: var(--mist); }
+.saves ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.slot { display: flex; gap: 8px; align-items: stretch; }
+.slot-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; text-align: left; background: var(--night); border: 3px solid var(--line); padding: 8px 12px; }
+.slot-main:hover { border-color: var(--ember); background: var(--night-2); }
+.slot .sn { font: 700 18px var(--font-display); color: var(--ember); width: 18px; }
+.slot .si { display: grid; min-width: 0; }
+.slot small { color: var(--mist); display: block; line-height: 1.35; overflow-wrap: anywhere; }
+.slot.empty .slot-main { border-style: dashed; color: var(--mist); }
+.slot-act { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mist); flex-wrap: wrap; justify-content: flex-end; }
+.btn.danger { background: #5a1f27; border-color: var(--blood); }
+.parade { position: fixed; left: 0; right: 0; bottom: 0; height: 90px; overflow: hidden; pointer-events: none; border-top: 4px solid var(--line); background: linear-gradient(#1b1a30, #161428); }
+.parade canvas { position: absolute; bottom: 8px; left: -80px; width: 56px; height: auto; animation: march 29s linear infinite; animation-delay: var(--d); }
+@keyframes march { to { transform: translateX(calc(100vw + 160px)); } }
+.intro .row { display: flex; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 560px) { .slot { flex-wrap: wrap; } .slot-main { flex-basis: 100%; } .slot-act { width: 100%; justify-content: flex-end; } }
+
+/* ======== FIT THE SCREEN: the page never scrolls, panels scroll inside ======== */
+html, body { height: 100%; overflow: hidden; }
+#app { height: 100%; height: 100dvh; display: flex; flex-direction: column; }
+#app > .bar { position: static; flex: none; }
+#app > main { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-color: var(--line) var(--ink); }
+#app > main.title { min-height: 0; padding-bottom: 120px; }
+.tabs, .only-tabs { display: none; }
+
+#app > main.quest {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: minmax(0, 1fr);
+  gap: 16px; padding: 12px 16px; max-width: none; overflow: hidden; align-items: stretch;
+}
+.quest > .scroll { position: static; max-height: none; height: 100%; min-height: 0; overflow-y: auto; box-shadow: 4px 4px 0 var(--ink); scrollbar-color: #c9b37c #efe3c4; }
+.quest > .arena { position: static; display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 0; overflow-y: auto; padding-right: 2px; }
+.arena > .stage, .arena > .actions, .arena > #extras, .arena > #verdict { flex: none; }
+.arena > .editor { flex: 1 1 200px; min-height: 160px; display: flex; flex-direction: column; }
+.arena .editor .ed { flex: 1 1 auto; min-height: 0; height: auto; }
+.arena > .console { flex: 0 1 auto; min-height: 60px; max-height: min(24dvh, 220px); }
+.arena .hintbox, .arena .solbox { max-height: 22dvh; overflow: auto; }
+@media (max-height: 760px) {
+  .stage { padding: 8px 12px 8px; }
+  .stage .field { min-height: 60px; }
+  .stage .field canvas { width: clamp(48px, 11vw, 64px); }
+  .stage .info { margin-top: 4px; }
+  .reward { display: none; }
+}
+
+/* narrow screens and phones in landscape: one panel at a time, switched by tabs */
+@media (max-width: 960px) {
+  #app > main.quest { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px; padding: 8px 10px 10px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tabs button { background: var(--night); border: 3px solid var(--line); padding: 8px 6px; font: 600 15px var(--font-display); color: var(--mist); min-height: 44px; }
+  .tabs button[aria-selected=true] { border-color: var(--ember); color: var(--parch); background: var(--night-2); }
+  .quest[data-tab=lesson] > .arena { display: none; }
+  .quest[data-tab=arena] > .scroll { display: none; }
+  .only-tabs { display: block; width: 100%; }
+  .quest > .scroll { padding: 16px 14px 18px; }
+  .arena > .console { max-height: 22dvh; }
+  .stage .field canvas { width: clamp(52px, 14vw, 76px); }
+}
+@media (max-height: 520px) {
+  .bar { padding: 4px 10px; gap: 4px 10px; }
+  .logo { font-size: 16px; }
+  .meter label { display: none; }
+  .meters { min-width: 140px; }
+  .pill.pystatus { display: none; }
+}
+.perks { display: grid; gap: 2px; margin-top: 6px; max-width: 190px; font-size: 12px; color: var(--gold); text-align: center; }
+.perks i { font-style: normal; line-height: 1.3; }
+.cls { align-content: start; }
+.classes { align-items: stretch; }
+.intro { padding-bottom: 60px; }
+@keyframes castHop { 30% { transform: translateY(-10px) scale(1.08); } 60% { transform: translateY(-4px); } }
+.stage.cast canvas.hero-cv { animation: castHop .5s steps(5); }
+#app > main { width: 100%; }
+
+/* ---- compact header ---- */
+.hbtns { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; align-items: center; }
+.bar { gap: 6px 14px; }
+.meters { flex: 1 1 200px; min-width: 160px; max-width: 420px; }
+@media (max-width: 720px) {
+  .logo { display: none; }
+  .pill.pystatus { display: none; }
+  .chip { flex: 1 1 auto; }
+  .hbtns { width: 100%; margin-left: 0; }
+  .hbtns .sndbtns { display: contents; }
+  .hbtns .btn { flex: 1 1 0; padding: 4px 6px; min-height: 36px; font-size: 14px; }
+  .meters { max-width: none; }
+  .stage .field { min-height: 56px; }
+  .stage .field canvas { width: 56px; }
+}
+@media (max-height: 520px) {
+  .bar { flex-wrap: nowrap; padding: 4px 10px; gap: 10px; }
+  .chip small, .logo { display: none; }
+  .meters { flex: 1 1 120px; min-width: 100px; order: 0; }
+  .hbtns { width: auto; flex-wrap: nowrap; }
+  .hbtns .btn { flex: none; min-height: 30px; padding: 2px 8px; font-size: 12px; }
+  .tabs button { min-height: 34px; padding: 4px; font-size: 14px; }
+  .stage .field { min-height: 44px; }
+  .stage .field canvas { width: 44px; }
+  .stage .info { display: flex; gap: 10px; align-items: center; margin-top: 2px; }
+  .stage .mhp { flex: 1; max-width: 200px; }
+  .arena > .editor { flex-basis: 150px; min-height: 120px; }
+}
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+<div id="modal"></div>
+<script>
+const REALMS = [
+ {
+  "name": "หมู่บ้านเริ่มต้น",
+  "sub": "เวทมนตร์พื้นฐาน: คำสั่งแรก ตัวแปร ตัวเลข ข้อความ",
+  "sprite": "slime"
+ },
+ {
+  "name": "ป่าทางแยก",
+  "sub": "ให้โปรแกรมตัดสินใจเองด้วยเงื่อนไข if / elif / else",
+  "sprite": "bat"
+ },
+ {
+  "name": "ถ้ำวนลูป",
+  "sub": "ทำซ้ำอย่างชาญฉลาดด้วย for และ while",
+  "sprite": "skull"
+ },
+ {
+  "name": "ห้องสมุดข้อมูล",
+  "sub": "เก็บสมบัติด้วย list, tuple, dict และ set",
+  "sprite": "ghost"
+ },
+ {
+  "name": "หอคอยฟังก์ชัน",
+  "sub": "แพ็กเวทมนตร์เป็นฟังก์ชันที่ใช้ซ้ำได้",
+  "sprite": "golem"
+ },
+ {
+  "name": "เมืองแห่งคลาส",
+  "sub": "สร้างตัวละครและโลกด้วยการเขียนโปรแกรมเชิงวัตถุ (OOP)",
+  "sprite": "knight"
+ },
+ {
+  "name": "คลังเวทไพทอนิก",
+  "sub": "เขียนโค้ดแบบ Pythonic: comprehension, generator, decorator",
+  "sprite": "imp"
+ },
+ {
+  "name": "สุสานแห่งบั๊ก",
+  "sub": "จัดการข้อผิดพลาด ไฟล์ JSON และ regex",
+  "sprite": "bug"
+ },
+ {
+  "name": "ปราสาทจอมมาร",
+  "sub": "ด่านระดับโปร: dataclass, type hints, อัลกอริทึม, async และบอสสุดท้าย",
+  "sprite": "dragon"
+ }
+];
+const QUESTS = [
+ {
+  "realm": 0,
+  "title": "คาถาแรก",
+  "monster": "สไลม์น้อย",
+  "story": "สไลม์น้อยขวางประตูหมู่บ้านอยู่ มันจะหลีกทางก็ต่อเมื่อได้ยินคาถาที่ถูกต้องเท่านั้น",
+  "lesson": "ภาษา Python สั่งงานคอมพิวเตอร์ด้วยคำที่อ่านเข้าใจง่าย คำสั่งแรกที่ทุกคนต้องรู้คือ `print()` ซึ่งใช้แสดงข้อความออกทางหน้าจอ\n\n```python\nprint(\"Hello, World!\")\n```\n\nข้อความต้องอยู่ในเครื่องหมายคำพูด `\" \"` หรือ `' '` เสมอ เรียกว่า **สตริง (string)**\n\nบรรทัดที่ขึ้นต้นด้วย `#` คือ **คอมเมนต์** Python จะข้ามไป ใช้เขียนโน้ตให้คนอ่านเข้าใจโค้ด",
+  "task": "พิมพ์ข้อความ `Hello, Pythonia!` ให้ตรงทุกตัวอักษร (ตัวพิมพ์ใหญ่เล็กมีผล)",
+  "starter": "# เขียนคาถาของคุณที่นี่\n",
+  "solution": "print(\"Hello, Pythonia!\")\n",
+  "check": "assert out.strip() == \"Hello, Pythonia!\", \"ข้อความที่พิมพ์ออกมายังไม่ตรงกับ Hello, Pythonia!\"",
+  "hint": "ใส่ข้อความไว้ในวงเล็บของ print และอยู่ในเครื่องหมายคำพูด เช่น print(\"...\")",
+  "id": 1,
+  "inputs": []
+ },
+ {
+  "realm": 0,
+  "title": "ถุงตัวแปร",
+  "monster": "สไลม์เขียว",
+  "story": "สไลม์เขียวกลืนกระเป๋าของนักเดินทางไปหมด ต้องเรียนรู้การเก็บของให้เป็นระเบียบก่อน",
+  "lesson": "**ตัวแปร (variable)** คือกล่องที่มีชื่อ ใช้เก็บค่าไว้เรียกใช้ภายหลัง สร้างด้วยเครื่องหมาย `=`\n\n```python\nhero_name = \"Aria\"\nlevel = 5\nspeed = 1.5\nis_alive = True\nprint(hero_name, level)\n```\n\nชนิดข้อมูลพื้นฐานมี 4 แบบ: `str` (ข้อความ), `int` (จำนวนเต็ม), `float` (ทศนิยม), `bool` (`True` / `False`) ดูชนิดได้ด้วย `type(level)`\n\nธรรมเนียมตั้งชื่อ: ใช้ตัวพิมพ์เล็กและคั่นด้วยขีดล่าง เช่น `hero_name` ห้ามขึ้นต้นด้วยตัวเลข และห้ามมีเว้นวรรค\n\n`print(a, b)` จะพิมพ์สองค่าคั่นด้วยช่องว่าง",
+  "task": "สร้างตัวแปร `hero_name` เก็บชื่อฮีโร่ (สตริงอะไรก็ได้) กับ `hp` เก็บเลข 100 แล้วพิมพ์ทั้งสองด้วย `print(hero_name, hp)`",
+  "starter": "# สร้างตัวแปรที่นี่\n",
+  "solution": "hero_name = \"Aria\"\nhp = 100\nprint(hero_name, hp)\n",
+  "check": "n = need(\"hero_name\"); h = need(\"hp\")\nassert isinstance(n, str) and n.strip(), \"hero_name ต้องเป็นสตริงที่ไม่ว่าง\"\nassert isinstance(h, int) and h == 100, \"hp ต้องเป็นจำนวนเต็ม 100\"\nassert out.strip() == f\"{n} {h}\", \"ต้องพิมพ์ด้วย print(hero_name, hp)\"",
+  "hint": "hero_name = \"ชื่อ\" แล้วบรรทัดต่อไป hp = 100 จากนั้น print(hero_name, hp)",
+  "id": 2,
+  "inputs": []
+ },
+ {
+  "realm": 0,
+  "title": "เลขคมดาบ",
+  "monster": "สไลม์น้ำเงิน",
+  "story": "สไลม์น้ำเงินท้าให้คำนวณความเสียหาย ถ้าตอบผิดมันจะกระเด้งกลับมาชนคุณ",
+  "lesson": "Python ใช้เป็นเครื่องคิดเลขได้เลย\n\n| ตัวดำเนินการ | ความหมาย | ตัวอย่าง |\n|---|---|---|\n| `+` `-` `*` | บวก ลบ คูณ | `3 * 4` → `12` |\n| `/` | หาร (ได้ทศนิยมเสมอ) | `7 / 2` → `3.5` |\n| `//` | หารเอาแต่จำนวนเต็ม | `7 // 2` → `3` |\n| `%` | เศษจากการหาร | `7 % 2` → `1` |\n| `**` | ยกกำลัง | `2 ** 3` → `8` |\n\nลำดับความสำคัญเหมือนคณิตศาสตร์ คูณหารก่อนบวกลบ ใช้วงเล็บบังคับลำดับได้",
+  "task": "ให้ `attack = 15` และ `defense = 4` คำนวณ `damage = attack * 2 - defense` ต่อไปแบ่งเงินรางวัล 100 เหรียญให้ลูกทีมคนละ 30 เหรียญ เก็บจำนวนคนที่ได้รับใน `people` (ใช้ `//`) และเหรียญที่เหลือใน `leftover` (ใช้ `%`) แล้วพิมพ์ `damage`, `people`, `leftover` บรรทัดละค่า",
+  "starter": "attack = 15\ndefense = 4\n\n# เขียนต่อที่นี่\n",
+  "solution": "attack = 15\ndefense = 4\ndamage = attack * 2 - defense\npeople = 100 // 30\nleftover = 100 % 30\nprint(damage)\nprint(people)\nprint(leftover)\n",
+  "check": "assert need(\"damage\") == 26, \"damage ควรเป็น 15 * 2 - 4 = 26\"\nassert need(\"people\") == 3, \"people ควรได้ 100 // 30 = 3\"\nassert need(\"leftover\") == 10, \"leftover ควรได้ 100 % 30 = 10\"\nassert lines(out) == [\"26\", \"3\", \"10\"], \"พิมพ์ damage, people, leftover บรรทัดละค่าตามลำดับ\"",
+  "hint": "people = 100 // 30 และ leftover = 100 % 30 แล้ว print ทีละตัว",
+  "id": 3,
+  "inputs": []
+ },
+ {
+  "realm": 0,
+  "title": "ป้ายต้อนรับ",
+  "monster": "สไลม์ราชา",
+  "story": "สไลม์ราชาต้องการให้ป้ายหน้าหมู่บ้านต้อนรับผู้มาเยือนด้วยชื่อของพวกเขาเอง",
+  "lesson": "`input()` อ่านข้อความที่ผู้ใช้พิมพ์เข้ามา ผลลัพธ์เป็น **สตริงเสมอ** แม้จะพิมพ์ตัวเลข ถ้าจะนำไปคำนวณต้องแปลงด้วย `int()` หรือ `float()`\n\n```python\nname = input()\nage = int(input())\n```\n\n**f-string** ฝังตัวแปรลงในข้อความได้สะดวก ขึ้นต้นสตริงด้วย `f` แล้วใส่ตัวแปรในปีกกา\n\n```python\nprint(f\"Hello, {name}! next year you are {age + 1}\")\n```\n\nเมธอดของสตริงที่ใช้บ่อย: `.upper()`, `.lower()`, `.strip()` (ตัดช่องว่างหัวท้าย), `len(s)` (นับตัวอักษร)\n\n**หมายเหตุ:** ในเกมนี้ระบบป้อนค่าให้ `input()` อัตโนมัติ และตอนตรวจคำตอบอาจป้อนค่าอื่นด้วย",
+  "task": "อ่านชื่อด้วย `input()` แล้วพิมพ์ `Welcome, ARIA!` เมื่อชื่อคือ Aria ต้องแปลงชื่อเป็นตัวพิมพ์ใหญ่ด้วย `.upper()` และใช้ f-string",
+  "inputs": [
+   "Aria"
+  ],
+  "starter": "# อ่านชื่อ แล้วพิมพ์คำต้อนรับ\n",
+  "solution": "name = input()\nprint(f\"Welcome, {name.upper()}!\")\n",
+  "check": "for n in [\"Aria\", \"bob\", \"Zed\"]:\n    o, _ = run([n])\n    want = f\"Welcome, {n.upper()}!\"\n    assert last(o) == want, f\"ป้อน {n!r} ควรพิมพ์ {want!r} แต่ได้ {last(o)!r}\"",
+  "hint": "name = input() แล้ว print(f\"Welcome, {name.upper()}!\")",
+  "id": 4
+ },
+ {
+  "realm": 1,
+  "title": "ทางแยกแรก",
+  "monster": "ค้างคาวหลงทาง",
+  "story": "ค้างคาวหลงทางบินวนอยู่ที่ทางแยก มันจะชี้ทางให้เมื่อคุณบอกได้ว่าควรรักษาตัวหรือสู้ต่อ",
+  "lesson": "คำสั่ง `if` ให้โปรแกรมเลือกทำงานตามเงื่อนไข\n\n```python\nif hp < 50:\n    print(\"Heal\")\nelse:\n    print(\"Fight\")\n```\n\nสิ่งสำคัญที่สุดของ Python คือ **การเยื้อง (indentation)** บรรทัดที่อยู่ใน `if` ต้องเยื้องเข้ามา (ปกติ 4 ช่อง) และท้ายบรรทัดที่เป็นเงื่อนไขต้องมี `:`\n\nตัวเปรียบเทียบ: `==` (เท่ากับ) `!=` (ไม่เท่ากับ) `<` `>` `<=` `>=`\n\nระวัง `=` คือการ **กำหนดค่า** ส่วน `==` คือการ **เปรียบเทียบ**",
+  "task": "อ่านค่า HP ด้วย `hp = int(input())` ถ้า `hp < 50` พิมพ์ `Heal` ไม่เช่นนั้นพิมพ์ `Fight`",
+  "inputs": [
+   "30"
+  ],
+  "starter": "hp = int(input())\n# เขียนเงื่อนไขต่อที่นี่\n",
+  "solution": "hp = int(input())\nif hp < 50:\n    print(\"Heal\")\nelse:\n    print(\"Fight\")\n",
+  "check": "for v, want in [(\"10\", \"Heal\"), (\"49\", \"Heal\"), (\"50\", \"Fight\"), (\"99\", \"Fight\")]:\n    o, _ = run([v])\n    assert last(o) == want, f\"hp = {v} ควรพิมพ์ {want} แต่ได้ {last(o)!r}\"",
+  "hint": "if hp < 50: (เยื้องแล้ว print Heal) else: (เยื้องแล้ว print Fight)",
+  "id": 5
+ },
+ {
+  "realm": 1,
+  "title": "บันไดเกรด",
+  "monster": "ค้างคาวคริสตัล",
+  "story": "ค้างคาวคริสตัลจัดอันดับนักผจญภัยจากคะแนน ถ้าจัดผิดมันจะกรีดร้องเสียงแหลม",
+  "lesson": "เมื่อมีหลายทางเลือก ใช้ `elif` (ย่อจาก else if) ต่อกันเป็นลำดับ Python จะตรวจจากบนลงล่าง และทำงานเฉพาะ **ก้อนแรกที่เป็นจริง** เท่านั้น\n\n```python\nif score >= 90:\n    print(\"S\")\nelif score >= 70:\n    print(\"A\")\nelse:\n    print(\"C\")\n```\n\nเพราะลำดับสำคัญ ต้องเรียงจากเงื่อนไขที่เข้มที่สุดก่อน",
+  "task": "อ่าน `score = int(input())` แล้วพิมพ์เกรด: `S` ถ้า score >= 90, `A` ถ้า >= 70, `B` ถ้า >= 50, นอกนั้นพิมพ์ `C`",
+  "inputs": [
+   "75"
+  ],
+  "starter": "score = int(input())\n",
+  "solution": "score = int(input())\nif score >= 90:\n    print(\"S\")\nelif score >= 70:\n    print(\"A\")\nelif score >= 50:\n    print(\"B\")\nelse:\n    print(\"C\")\n",
+  "check": "cases = [(95, \"S\"), (90, \"S\"), (89, \"A\"), (70, \"A\"), (69, \"B\"), (50, \"B\"), (49, \"C\"), (0, \"C\")]\nfor v, want in cases:\n    o, _ = run([str(v)])\n    assert last(o) == want, f\"score = {v} ควรได้ {want} แต่ได้ {last(o)!r}\"",
+  "hint": "เรียงจากมากไปน้อย: if >= 90 แล้ว elif >= 70 แล้ว elif >= 50 แล้ว else",
+  "id": 6
+ },
+ {
+  "realm": 1,
+  "title": "ประตูสองชั้น",
+  "monster": "ค้างคาวผู้เฝ้าประตู",
+  "story": "ประตูป่าลึกเปิดได้ด้วยเงื่อนไขซับซ้อน ค้างคาวผู้เฝ้าประตูจะทดสอบตรรกะของคุณ",
+  "lesson": "รวมหลายเงื่อนไขด้วยตัวดำเนินการตรรกะ\n\n- `and` จริงเมื่อ **ทั้งสองข้าง** จริง\n- `or` จริงเมื่อ **ข้างใดข้างหนึ่ง** จริง\n- `not` กลับค่าจริง/เท็จ\n\n```python\nif age >= 18 and has_ticket:\n    print(\"Enter\")\n```\n\nเมื่อผสม `and` กับ `or` ให้ใส่วงเล็บเพื่อความชัดเจน เช่น `(a and b) or c`\n\nค่าข้อความเปรียบเทียบได้ด้วย `==` เช่น `answer == \"yes\"`",
+  "task": "อ่านสองบรรทัด: `level` (เลขจำนวนเต็ม) และ `has_key` (`yes` หรือ `no`) พิมพ์ `Open` ถ้า (level >= 10 และ has_key เป็น `yes`) หรือ level >= 50 (ผู้กล้าระดับตำนานไม่ต้องใช้กุญแจ) นอกนั้นพิมพ์ `Locked`",
+  "inputs": [
+   "10",
+   "yes"
+  ],
+  "starter": "level = int(input())\nhas_key = input()\n",
+  "solution": "level = int(input())\nhas_key = input()\nif (level >= 10 and has_key == \"yes\") or level >= 50:\n    print(\"Open\")\nelse:\n    print(\"Locked\")\n",
+  "check": "cases = [(5, \"no\", \"Locked\"), (5, \"yes\", \"Locked\"), (10, \"no\", \"Locked\"), (10, \"yes\", \"Open\"),\n         (9, \"yes\", \"Locked\"), (50, \"no\", \"Open\"), (60, \"yes\", \"Open\")]\nfor lv, key, want in cases:\n    o, _ = run([str(lv), key])\n    assert last(o) == want, f\"level={lv}, key={key} ควรได้ {want} แต่ได้ {last(o)!r}\"",
+  "hint": "เงื่อนไข: (level >= 10 and has_key == \"yes\") or level >= 50",
+  "id": 7
+ },
+ {
+  "realm": 2,
+  "title": "เดินนับก้าว",
+  "monster": "โครงกระดูกยาม",
+  "story": "โครงกระดูกยามนับก้าวได้แค่ถึงห้า คุณต้องสอนให้มันนับด้วยการวนลูป",
+  "lesson": "`for` วนซ้ำผ่านชุดของค่า ส่วน `range()` สร้างลำดับตัวเลข\n\n```python\nfor i in range(5):        # 0 1 2 3 4\n    print(i)\n\nfor i in range(1, 6):     # 1 2 3 4 5  (ไม่รวมตัวท้าย)\n    print(i)\n\nfor i in range(0, 10, 2): # 0 2 4 6 8 (ก้าวทีละ 2)\n    print(i)\n```\n\nลูปมักใช้ร่วมกับ **ตัวสะสม (accumulator)** คือตัวแปรที่เริ่มจาก 0 แล้วบวกเพิ่มทุกรอบ\n\n```python\ntotal = 0\nfor i in range(1, 4):\n    total += i      # total = total + i\n```",
+  "task": "ใช้ `for` กับ `range` พิมพ์เลข 1 ถึง 5 บรรทัดละตัว จากนั้นพิมพ์ผลรวมในรูปแบบ `Total: 15` (บวกสะสมในตัวแปร `total`)",
+  "starter": "total = 0\n# เขียนลูปที่นี่\n",
+  "solution": "total = 0\nfor i in range(1, 6):\n    print(i)\n    total += i\nprint(f\"Total: {total}\")\n",
+  "check": "assert lines(out) == [\"1\", \"2\", \"3\", \"4\", \"5\", \"Total: 15\"], \"ต้องพิมพ์ 1-5 บรรทัดละตัว แล้วปิดด้วย Total: 15\"\nassert \"for\" in src, \"ใช้ for ด้วยนะ\"",
+  "hint": "range(1, 6) ให้ 1 ถึง 5 ในลูปให้ print(i) และ total += i แล้วค่อย print Total หลังลูป",
+  "id": 8,
+  "inputs": []
+ },
+ {
+  "realm": 2,
+  "title": "มังกรกัดไม่หยุด",
+  "monster": "โครงกระดูกนักธนู",
+  "story": "มังกรโจมตีทีละ 30 แต้มทุกรอบ ฮีโร่จะรอดได้กี่รอบ นักธนูโครงกระดูกอยากรู้",
+  "lesson": "`while` ทำซ้ำตราบใดที่เงื่อนไขยังเป็นจริง เหมาะเมื่อไม่รู้ล่วงหน้าว่าจะวนกี่รอบ\n\n```python\ncount = 0\nwhile count < 3:\n    print(\"tick\")\n    count += 1\n```\n\nระวัง **ลูปไม่รู้จบ** ถ้าลืมเปลี่ยนค่าที่เงื่อนไขใช้ ลูปจะไม่หยุด (เกมนี้จะหยุดให้อัตโนมัติถ้าทำงานนานเกิน 3 วินาที)\n\n`for` ใช้เมื่อรู้ชุดข้อมูลที่จะวน ส่วน `while` ใช้เมื่อวนจนกว่าเหตุการณ์จะเกิด",
+  "task": "อ่าน `hp = int(input())` มังกรโจมตีฮีโร่ทีละ 30 แต้ม วนจนกว่า `hp <= 0` นับจำนวนครั้งที่ถูกโจมตีใน `turns` แล้วพิมพ์ `turns` (เช่น hp 100 → 4 ครั้ง)",
+  "inputs": [
+   "100"
+  ],
+  "starter": "hp = int(input())\nturns = 0\n",
+  "solution": "hp = int(input())\nturns = 0\nwhile hp > 0:\n    hp -= 30\n    turns += 1\nprint(turns)\n",
+  "check": "for v, want in [(100, 4), (30, 1), (31, 2), (90, 3), (1, 1), (0, 0)]:\n    o, _ = run([str(v)])\n    assert last(o) == str(want), f\"hp = {v} ควรได้ {want} ครั้ง แต่ได้ {last(o)!r}\"\nassert \"while\" in src, \"ใช้ while ด้วยนะ\"",
+  "hint": "while hp > 0: ในลูปให้ hp -= 30 และ turns += 1",
+  "id": 9
+ },
+ {
+  "realm": 2,
+  "title": "ข้ามและหยุด",
+  "monster": "โครงกระดูกอัศวิน",
+  "story": "อัศวินโครงกระดูกเดินตามเลขคี่ แต่จะหยุดทันทีเมื่อเจอเลขที่ใหญ่เกินไป",
+  "lesson": "สองคำสั่งช่วยควบคุมลูป\n\n- `continue` ข้ามรอบปัจจุบัน แล้วไปรอบถัดไปทันที\n- `break` ออกจากลูปทั้งหมดทันที\n\n```python\nfor i in range(1, 10):\n    if i == 3:\n        continue   # ข้าม 3\n    if i == 6:\n        break      # หยุดเมื่อถึง 6\n    print(i)       # 1 2 4 5\n```",
+  "task": "วน `i` ตั้งแต่ 1 ถึง 20 ข้ามเลขคู่ด้วย `continue` และหยุดด้วย `break` เมื่อ `i > 9` พิมพ์เลขที่ผ่านมาได้บรรทัดละตัว (ผลลัพธ์: 1 3 5 7 9)",
+  "starter": "for i in range(1, 21):\n    # เติมโค้ดตรงนี้\n    print(i)\n",
+  "solution": "for i in range(1, 21):\n    if i % 2 == 0:\n        continue\n    if i > 9:\n        break\n    print(i)\n",
+  "check": "assert lines(out) == [\"1\", \"3\", \"5\", \"7\", \"9\"], \"ควรพิมพ์เฉพาะ 1 3 5 7 9\"\nassert \"break\" in src and \"continue\" in src, \"ต้องใช้ทั้ง break และ continue\"",
+  "hint": "เลขคู่คือ i % 2 == 0 ให้ continue ก่อน แล้วค่อยเช็ก i > 9 เพื่อ break",
+  "id": 10,
+  "inputs": []
+ },
+ {
+  "realm": 2,
+  "title": "พีระมิดดาว",
+  "monster": "ราชาโครงกระดูก",
+  "story": "ราชาโครงกระดูกให้เรียงดาวเป็นพีระมิดตามจำนวนชั้นที่สั่ง ต้องใช้ลูปซ้อนลูป",
+  "lesson": "ลูปซ้อนกัน (nested loop) คือลูปที่อยู่ในลูป ลูปในจะวนจนจบทุกครั้งที่ลูปนอกขยับหนึ่งรอบ\n\n```python\nfor row in range(3):\n    for col in range(4):\n        print(\"#\", end=\"\")   # end=\"\" คือไม่ขึ้นบรรทัดใหม่\n    print()                  # ขึ้นบรรทัดใหม่หลังจบแถว\n```\n\nผลลัพธ์เป็นสี่เหลี่ยมขนาด 3 แถว 4 คอลัมน์ ถ้าอยากได้สามเหลี่ยม ให้จำนวนรอบของลูปในขึ้นกับลูปนอก",
+  "task": "อ่าน `n = int(input())` พิมพ์สามเหลี่ยมดาว n ชั้น ชั้นที่ k มี k ดาว (เช่น n=3 → `*`, `**`, `***`) ต้องใช้ `for` ซ้อนกันสองชั้น",
+  "inputs": [
+   "3"
+  ],
+  "starter": "n = int(input())\n",
+  "solution": "n = int(input())\nfor row in range(1, n + 1):\n    for _ in range(row):\n        print(\"*\", end=\"\")\n    print()\n",
+  "check": "for n in [1, 3, 5]:\n    o, _ = run([str(n)])\n    want = [\"*\" * k for k in range(1, n + 1)]\n    assert lines(o) == want, f\"n = {n} ควรได้ {want}\"\nassert src.count(\"for\") >= 2, \"ต้องใช้ for ซ้อนกันสองชั้น\"",
+  "hint": "ลูปนอก row ตั้งแต่ 1..n ลูปในวน row ครั้ง print(\"*\", end=\"\") แล้ว print() ปิดแถว",
+  "id": 11
+ },
+ {
+  "realm": 3,
+  "title": "กระเป๋าผจญภัย",
+  "monster": "ผีนักบรรณารักษ์",
+  "story": "ผีนักบรรณารักษ์เก็บของไม่เป็นระเบียบ ช่วยจัดกระเป๋าให้เรียบร้อยเถอะ",
+  "lesson": "**list** เก็บข้อมูลหลายค่าเรียงลำดับ แก้ไขได้ เขียนในวงเล็บเหลี่ยม\n\n```python\nbag = [\"sword\", \"shield\"]\nbag.append(\"torch\")        # เติมท้าย\nbag.insert(0, \"map\")       # แทรกที่ตำแหน่ง 0\nbag.remove(\"shield\")       # ลบตามค่า\nprint(bag[0], bag[-1])     # ดัชนีเริ่มที่ 0, -1 คือตัวสุดท้าย\nprint(len(bag))            # จำนวนสมาชิก\n```\n\nวนอ่านได้ด้วย `for item in bag:`",
+  "task": "จาก `bag` ที่ให้มา: เติม `\"potion\"` ท้ายสุด, ลบ `\"torch\"`, แทรก `\"map\"` ไว้หน้าสุด แล้วพิมพ์ `bag` ตามด้วยจำนวนไอเทม (`len(bag)`) บรรทัดถัดไป",
+  "starter": "bag = [\"sword\", \"shield\", \"torch\"]\n",
+  "solution": "bag = [\"sword\", \"shield\", \"torch\"]\nbag.append(\"potion\")\nbag.remove(\"torch\")\nbag.insert(0, \"map\")\nprint(bag)\nprint(len(bag))\n",
+  "check": "assert need(\"bag\") == [\"map\", \"sword\", \"shield\", \"potion\"], \"bag สุดท้ายควรเป็น ['map', 'sword', 'shield', 'potion']\"\nassert lines(out) == [\"['map', 'sword', 'shield', 'potion']\", \"4\"], \"พิมพ์ bag แล้วพิมพ์ len(bag)\"",
+  "hint": "append(\"potion\"), remove(\"torch\"), insert(0, \"map\") แล้ว print(bag) กับ print(len(bag))",
+  "id": 12,
+  "inputs": []
+ },
+ {
+  "realm": 3,
+  "title": "จัดอันดับพลัง",
+  "monster": "ผีตัวอักษร",
+  "story": "หนังสือพลังโจมตีของฮีโร่กระจัดกระจาย ต้องจัดอันดับสามอันดับแรก",
+  "lesson": "**slicing** ตัดช่วงของ list ด้วย `[เริ่ม:จบ]` (ไม่รวมตัวจบ)\n\n```python\nnums = [10, 20, 30, 40, 50]\nnums[1:3]    # [20, 30]\nnums[:2]     # [10, 20]\nnums[-2:]    # [40, 50]\n```\n\nเรียงลำดับ: `sorted(x)` สร้าง list ใหม่ (ของเดิมไม่เปลี่ยน) ส่วน `x.sort()` เรียงของเดิมเลย ใส่ `reverse=True` เพื่อเรียงมากไปน้อย\n\n```python\nsorted(nums, reverse=True)[:3]   # สามค่าที่มากที่สุด\n```",
+  "task": "ให้ `scores = [42, 7, 99, 15, 63]` สร้าง `top3` = สามคะแนนสูงสุดเรียงจากมากไปน้อย และ `last2` = สองตัวท้ายของ `scores` เดิม (ห้ามแก้ `scores`) แล้วพิมพ์ `top3`",
+  "starter": "scores = [42, 7, 99, 15, 63]\n",
+  "solution": "scores = [42, 7, 99, 15, 63]\ntop3 = sorted(scores, reverse=True)[:3]\nlast2 = scores[-2:]\nprint(top3)\n",
+  "check": "assert need(\"top3\") == [99, 63, 42], \"top3 ควรเป็น [99, 63, 42]\"\nassert need(\"last2\") == [15, 63], \"last2 ควรเป็น [15, 63]\"\nassert need(\"scores\") == [42, 7, 99, 15, 63], \"ห้ามแก้ scores เดิม ใช้ sorted() แทน .sort()\"\nassert last(out) == \"[99, 63, 42]\", \"พิมพ์ top3 ด้วย\"",
+  "hint": "top3 = sorted(scores, reverse=True)[:3] และ last2 = scores[-2:]",
+  "id": 13,
+  "inputs": []
+ },
+ {
+  "realm": 3,
+  "title": "สมุดสถานะ",
+  "monster": "ผีสมุดจดบันทึก",
+  "story": "ผีสมุดจดบันทึกพูดเป็นคู่ คีย์กับค่า ถ้าตอบถูกมันจะปล่อยสถานะของฮีโร่คืน",
+  "lesson": "**dict** เก็บข้อมูลเป็นคู่ `คีย์: ค่า` ค้นหาด้วยคีย์ได้เร็วมาก\n\n```python\nstats = {\"hp\": 100, \"mp\": 30}\nstats[\"hp\"] = 80          # แก้ค่า\nstats[\"atk\"] = 12         # เพิ่มคีย์ใหม่\nprint(stats[\"mp\"])        # อ่านค่า\nprint(\"hp\" in stats)      # มีคีย์นี้ไหม\n\nfor key, value in stats.items():\n    print(key, value)\n\nsum(stats.values())       # รวมค่าทั้งหมด\n```\n\n`.get(key, default)` อ่านแบบปลอดภัย ไม่มีคีย์ก็คืนค่า default แทนที่จะ error",
+  "task": "จาก `stats` ที่ให้มา: ลด `hp` ลง 20, เพิ่ม `atk` เป็น 12 แล้ววน `.items()` พิมพ์ `คีย์=ค่า` บรรทัดละคู่ (เช่น `hp=80`) สุดท้ายพิมพ์ผลรวมของค่าทั้งหมด",
+  "starter": "stats = {\"hp\": 100, \"mp\": 30}\n",
+  "solution": "stats = {\"hp\": 100, \"mp\": 30}\nstats[\"hp\"] -= 20\nstats[\"atk\"] = 12\nfor key, value in stats.items():\n    print(f\"{key}={value}\")\nprint(sum(stats.values()))\n",
+  "check": "assert need(\"stats\") == {\"hp\": 80, \"mp\": 30, \"atk\": 12}, \"stats ควรเป็น {'hp': 80, 'mp': 30, 'atk': 12}\"\nassert lines(out) == [\"hp=80\", \"mp=30\", \"atk=12\", \"122\"], \"พิมพ์ hp=80, mp=30, atk=12 แล้วผลรวม 122\"",
+  "hint": "stats[\"hp\"] -= 20 ; stats[\"atk\"] = 12 ; for key, value in stats.items(): print(f\"{key}={value}\")",
+  "id": 14,
+  "inputs": []
+ },
+ {
+  "realm": 3,
+  "title": "ชุดคาถาและพิกัด",
+  "monster": "ผีบรรณาธิการ",
+  "story": "บรรณาธิการผีต้องการรู้ว่าสองสำนักเวทมีคาถาไหนซ้ำกัน และพิกัดสมบัติอยู่ตรงไหน",
+  "lesson": "**tuple** คล้าย list แต่แก้ไขไม่ได้ เขียนในวงเล็บ ใช้เก็บข้อมูลชุดคงที่ เช่นพิกัด และ **แกะค่า (unpacking)** ได้\n\n```python\npos = (3, 7)\nx, y = pos\n```\n\n**set** เก็บค่าที่ไม่ซ้ำกัน ไม่มีลำดับ เขียนในปีกกา มีการดำเนินการแบบเซต\n\n```python\na = {\"fire\", \"ice\"}\nb = {\"ice\", \"wind\"}\na & b   # ตัดกัน (ซ้ำกัน)  → {\"ice\"}\na | b   # รวมกัน           → {\"fire\",\"ice\",\"wind\"}\na - b   # มีใน a แต่ไม่มีใน b\n```\n\nใช้ `sorted(set)` เมื่อต้องการ list เรียงลำดับ",
+  "task": "แกะ `pos` เป็น `x, y` สร้าง `common` = คาถาที่สองสำนักมีร่วมกัน และ `all_skills` = คาถาทั้งหมดรวมกัน ทั้งคู่เป็น list ที่เรียงตามตัวอักษร (ใช้ `sorted`) แล้วพิมพ์ `len(all_skills)`",
+  "starter": "pos = (3, 7)\nguild_a = {\"fire\", \"ice\", \"wind\"}\nguild_b = {\"ice\", \"earth\", \"wind\"}\n",
+  "solution": "pos = (3, 7)\nguild_a = {\"fire\", \"ice\", \"wind\"}\nguild_b = {\"ice\", \"earth\", \"wind\"}\nx, y = pos\ncommon = sorted(guild_a & guild_b)\nall_skills = sorted(guild_a | guild_b)\nprint(len(all_skills))\n",
+  "check": "assert (need(\"x\"), need(\"y\")) == (3, 7), \"แกะ pos ด้วย x, y = pos\"\nassert need(\"common\") == [\"ice\", \"wind\"], \"common ควรเป็น ['ice', 'wind']\"\nassert need(\"all_skills\") == [\"earth\", \"fire\", \"ice\", \"wind\"], \"all_skills ควรเป็น ['earth', 'fire', 'ice', 'wind']\"\nassert last(out) == \"4\", \"พิมพ์ len(all_skills) = 4\"",
+  "hint": "common = sorted(guild_a & guild_b) และ all_skills = sorted(guild_a | guild_b)",
+  "id": 15,
+  "inputs": []
+ },
+ {
+  "realm": 4,
+  "title": "เวทรักษา",
+  "monster": "โกเลมหิน",
+  "story": "โกเลมหินเฝ้าชั้นแรกของหอคอย มันสั่งให้คุณสร้างเวทรักษาที่ใช้ซ้ำได้ไม่จำกัด",
+  "lesson": "**ฟังก์ชัน** คือกลุ่มคำสั่งที่ตั้งชื่อไว้ เรียกใช้ซ้ำได้ ประกาศด้วย `def` รับค่าผ่าน **พารามิเตอร์** และส่งผลลัพธ์กลับด้วย `return`\n\n```python\ndef double(x):\n    return x * 2\n\nprint(double(21))   # 42\n```\n\nถ้าไม่มี `return` ฟังก์ชันจะคืน `None`\n\n`print` แสดงผลออกหน้าจอ ส่วน `return` ส่งค่ากลับไปให้ผู้เรียกใช้ต่อ สองอย่างนี้ไม่เหมือนกัน\n\n`min(a, b)` คืนค่าที่น้อยกว่า และ `max(a, b)` คืนค่าที่มากกว่า",
+  "task": "เขียนฟังก์ชัน `heal(hp, amount)` คืน HP ใหม่หลังรักษา แต่ห้ามเกิน 100 (ใช้ `min` ได้)",
+  "starter": "def heal(hp, amount):\n    pass\n",
+  "solution": "def heal(hp, amount):\n    return min(hp + amount, 100)\n",
+  "check": "heal = need(\"heal\")\nfor hp, amt, want in [(50, 20, 70), (90, 30, 100), (100, 1, 100), (0, 0, 0), (0, 100, 100)]:\n    got = heal(hp, amt)\n    assert got == want, f\"heal({hp}, {amt}) ควรได้ {want} แต่ได้ {got!r}\"",
+  "hint": "return min(hp + amount, 100)",
+  "id": 16,
+  "inputs": []
+ },
+ {
+  "realm": 4,
+  "title": "ค่าเริ่มต้น",
+  "monster": "โกเลมเหล็ก",
+  "story": "โกเลมเหล็กอยากได้ฟังก์ชันโจมตีที่ยืดหยุ่น จะใส่โบนัสหรือคริติคอลหรือไม่ก็ได้",
+  "lesson": "พารามิเตอร์กำหนด **ค่าเริ่มต้น** ได้ ผู้เรียกใช้จะละไว้ก็ได้\n\n```python\ndef greet(name, greeting=\"Hello\"):\n    return f\"{greeting}, {name}\"\n\ngreet(\"Aria\")                    # Hello, Aria\ngreet(\"Aria\", \"Hi\")              # Hi, Aria\ngreet(\"Aria\", greeting=\"Yo\")     # ส่งแบบระบุชื่อ (keyword argument)\n```\n\nพารามิเตอร์ที่มีค่าเริ่มต้นต้องอยู่ **หลัง** พารามิเตอร์ที่ไม่มี การส่งแบบระบุชื่อช่วยให้โค้ดอ่านง่ายและไม่ต้องจำลำดับ",
+  "task": "เขียน `attack(base, bonus=0, crit=False)` คืนความเสียหาย = `base + bonus` ถ้า `crit` เป็น `True` ให้คูณ 2",
+  "starter": "def attack(base, bonus=0, crit=False):\n    pass\n",
+  "solution": "def attack(base, bonus=0, crit=False):\n    dmg = base + bonus\n    if crit:\n        dmg *= 2\n    return dmg\n",
+  "check": "attack = need(\"attack\")\nassert attack(10) == 10, \"attack(10) ควรได้ 10\"\nassert attack(10, 5) == 15, \"attack(10, 5) ควรได้ 15\"\nassert attack(10, crit=True) == 20, \"attack(10, crit=True) ควรได้ 20\"\nassert attack(10, bonus=2, crit=True) == 24, \"attack(10, bonus=2, crit=True) ควรได้ 24\"",
+  "hint": "คำนวณ dmg = base + bonus ก่อน แล้ว if crit: dmg *= 2 แล้ว return dmg",
+  "id": 17,
+  "inputs": []
+ },
+ {
+  "realm": 4,
+  "title": "ถุงไม่จำกัด",
+  "monster": "โกเลมคริสตัล",
+  "story": "โกเลมคริสตัลรับเหรียญได้ไม่จำกัดจำนวน และจดสถานะได้ทุกอย่างที่ฮีโร่มี",
+  "lesson": "`*args` รับอาร์กิวเมนต์ตำแหน่งกี่ตัวก็ได้ เก็บเป็น tuple และ `**kwargs` รับอาร์กิวเมนต์แบบระบุชื่อ เก็บเป็น dict\n\n```python\ndef show(*items, **options):\n    print(items)      # (1, 2, 3)\n    print(options)    # {'sep': '-'}\n\nshow(1, 2, 3, sep=\"-\")\n```\n\n**ขอบเขตตัวแปร (scope)**: ตัวแปรที่สร้างในฟังก์ชันใช้ได้เฉพาะในฟังก์ชันนั้น (local) ถ้าต้องการข้อมูลออกมา ให้ `return`\n\n`\", \".join(list_of_str)` ต่อสตริงด้วยตัวคั่น (ทุกตัวต้องเป็นสตริง)",
+  "task": "เขียน `total_gold(*coins)` คืนผลรวมเหรียญ (ไม่ส่งอะไรเลยได้ 0) และ `describe(**stats)` คืนสตริงรูปแบบ `คีย์=ค่า` คั่นด้วย `, ` โดยเรียงตามชื่อคีย์ เช่น `describe(hp=10, atk=5)` → `\"atk=5, hp=10\"`",
+  "starter": "def total_gold(*coins):\n    pass\n\ndef describe(**stats):\n    pass\n",
+  "solution": "def total_gold(*coins):\n    return sum(coins)\n\ndef describe(**stats):\n    return \", \".join(f\"{k}={stats[k]}\" for k in sorted(stats))\n",
+  "check": "total_gold = need(\"total_gold\"); describe = need(\"describe\")\nassert total_gold() == 0, \"total_gold() ควรได้ 0\"\nassert total_gold(1, 2, 3) == 6, \"total_gold(1, 2, 3) ควรได้ 6\"\nassert describe(hp=10, atk=5) == \"atk=5, hp=10\", \"describe(hp=10, atk=5) ควรได้ 'atk=5, hp=10'\"\nassert describe() == \"\", \"describe() ควรได้สตริงว่าง\"",
+  "hint": "total_gold ใช้ sum(coins) ส่วน describe ใช้ sorted(stats) แล้ว join",
+  "id": 18,
+  "inputs": []
+ },
+ {
+  "realm": 4,
+  "title": "เวทเรียกซ้ำและแลมบ์ดา",
+  "monster": "ราชาโกเลม",
+  "story": "ราชาโกเลมสร้างจากหินที่ซ้อนทับกันเอง ต้องใช้เวทที่เรียกตัวเองกับเวทสั้น ๆ ไร้ชื่อ",
+  "lesson": "**การเรียกซ้ำ (recursion)** คือฟังก์ชันที่เรียกตัวเอง ต้องมี **กรณีฐาน (base case)** ที่หยุดการเรียก ไม่งั้นไม่จบ\n\n```python\ndef countdown(n):\n    if n == 0:          # base case\n        return\n    print(n)\n    countdown(n - 1)    # เรียกตัวเองด้วยปัญหาที่เล็กลง\n```\n\n**lambda** คือฟังก์ชันสั้น ๆ ไม่มีชื่อ เขียนบรรทัดเดียว มักใช้เป็น `key` ของ `sorted`, `min`, `max`\n\n```python\npeople = [{\"n\": \"A\", \"age\": 30}, {\"n\": \"B\", \"age\": 20}]\nyoungest = min(people, key=lambda p: p[\"age\"])\n```",
+  "task": "เขียน `factorial(n)` ด้วยการเรียกซ้ำ (`0! = 1`, `5! = 120`) และหาชื่อฮีโร่ที่ `power` ต่ำสุดจาก `heroes` เก็บใน `weakest` โดยใช้ `min` กับ `lambda`",
+  "starter": "def factorial(n):\n    pass\n\nheroes = [\n    {\"name\": \"Aria\", \"power\": 42},\n    {\"name\": \"Bram\", \"power\": 17},\n    {\"name\": \"Cyra\", \"power\": 88},\n]\n",
+  "solution": "def factorial(n):\n    if n <= 1:\n        return 1\n    return n * factorial(n - 1)\n\nheroes = [\n    {\"name\": \"Aria\", \"power\": 42},\n    {\"name\": \"Bram\", \"power\": 17},\n    {\"name\": \"Cyra\", \"power\": 88},\n]\nweakest = min(heroes, key=lambda h: h[\"power\"])[\"name\"]\n",
+  "check": "f = need(\"factorial\")\nfor n, want in [(0, 1), (1, 1), (5, 120), (10, 3628800)]:\n    assert f(n) == want, f\"factorial({n}) ควรได้ {want} แต่ได้ {f(n)!r}\"\nassert need(\"weakest\") == \"Bram\", \"weakest ควรเป็น 'Bram'\"\nassert \"lambda\" in src, \"ใช้ lambda ด้วยนะ\"\nimport ast\nfdef = [n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.FunctionDef) and n.name == \"factorial\"][0]\nassert any(isinstance(n, ast.Call) and getattr(n.func, \"id\", \"\") == \"factorial\" for n in ast.walk(fdef)), \"factorial ต้องเรียกตัวเอง (recursion)\"",
+  "hint": "base case: ถ้า n <= 1 คืน 1 ส่วนอื่น: n * factorial(n - 1) / weakest = min(heroes, key=lambda h: h['power'])['name']",
+  "id": 19,
+  "inputs": []
+ },
+ {
+  "realm": 5,
+  "title": "สร้างฮีโร่",
+  "monster": "อัศวินเกราะว่าง",
+  "story": "เกราะว่างเปล่าเดินได้ด้วยตัวเอง มันรอให้คุณสร้างวิญญาณ นั่นคือคลาสของฮีโร่",
+  "lesson": "**คลาส (class)** คือพิมพ์เขียวของวัตถุ ส่วน **อ็อบเจกต์ (object)** คือสิ่งที่สร้างจากพิมพ์เขียวนั้น\n\n```python\nclass Dog:\n    def __init__(self, name):     # ตัวสร้าง ทำงานตอนสร้างอ็อบเจกต์\n        self.name = name          # แอตทริบิวต์\n        self.tricks = []\n\n    def learn(self, trick):       # เมธอด\n        self.tricks.append(trick)\n\nrex = Dog(\"Rex\")\nrex.learn(\"sit\")\n```\n\n`self` คือตัวอ็อบเจกต์เอง ต้องเป็นพารามิเตอร์แรกของทุกเมธอด",
+  "task": "เขียนคลาส `Hero` ที่ `__init__(self, name, hp=100)` เก็บ `name` และ `hp`, เมธอด `take_damage(n)` ลด hp แต่ไม่ต่ำกว่า 0, และ `is_alive()` คืน `True` เมื่อ hp > 0",
+  "starter": "class Hero:\n    pass\n",
+  "solution": "class Hero:\n    def __init__(self, name, hp=100):\n        self.name = name\n        self.hp = hp\n\n    def take_damage(self, n):\n        self.hp = max(0, self.hp - n)\n\n    def is_alive(self):\n        return self.hp > 0\n",
+  "check": "Hero = need(\"Hero\")\nh = Hero(\"Aria\")\nassert (h.name, h.hp) == (\"Aria\", 100), \"Hero('Aria') ควรมี name='Aria', hp=100\"\nh.take_damage(30)\nassert h.hp == 70, \"take_damage(30) แล้ว hp ควรเหลือ 70\"\nassert h.is_alive() is True, \"hp > 0 ควรยังมีชีวิต\"\nh.take_damage(500)\nassert h.hp == 0, \"hp ต้องไม่ต่ำกว่า 0\"\nassert h.is_alive() is False, \"hp = 0 ต้องตาย\"\nassert Hero(\"B\", 20).hp == 20, \"ต้องกำหนด hp ตอนสร้างได้\"",
+  "hint": "self.hp = max(0, self.hp - n) และ is_alive: return self.hp > 0",
+  "id": 20,
+  "inputs": []
+ },
+ {
+  "realm": 5,
+  "title": "จอมเวทผู้สืบทอด",
+  "monster": "อัศวินเงา",
+  "story": "จอมเวทคือฮีโร่ที่ร่ายเวทได้ ไม่จำเป็นต้องเขียนทุกอย่างใหม่ เพียงสืบทอดจาก Hero",
+  "lesson": "**การสืบทอด (inheritance)** ให้คลาสลูกนำความสามารถของคลาสแม่ไปใช้ต่อและเพิ่มของตัวเอง\n\n```python\nclass Animal:\n    def __init__(self, name):\n        self.name = name\n\nclass Cat(Animal):                    # Cat สืบทอดจาก Animal\n    def __init__(self, name, lives=9):\n        super().__init__(name)        # เรียกตัวสร้างของคลาสแม่\n        self.lives = lives\n```\n\n`super()` เข้าถึงคลาสแม่ ส่วน `isinstance(obj, Animal)` ตรวจว่าอ็อบเจกต์เป็นชนิดนั้นหรือไม่ (รวมคลาสลูกด้วย)",
+  "task": "ให้ `Hero` ตามโค้ดที่มี เขียน `Mage(Hero)` ที่ `__init__(self, name, hp=80, mp=50)` เรียก `super().__init__` เก็บ `mp` และเมธอด `cast(cost)` ถ้า mp พอให้หัก mp แล้วคืน `True` ถ้าไม่พอคืน `False` โดยไม่หัก",
+  "starter": "class Hero:\n    def __init__(self, name, hp=100):\n        self.name = name\n        self.hp = hp\n\n    def take_damage(self, n):\n        self.hp = max(0, self.hp - n)\n\n    def is_alive(self):\n        return self.hp > 0\n\n\nclass Mage(Hero):\n    pass\n",
+  "solution": "class Hero:\n    def __init__(self, name, hp=100):\n        self.name = name\n        self.hp = hp\n\n    def take_damage(self, n):\n        self.hp = max(0, self.hp - n)\n\n    def is_alive(self):\n        return self.hp > 0\n\n\nclass Mage(Hero):\n    def __init__(self, name, hp=80, mp=50):\n        super().__init__(name, hp)\n        self.mp = mp\n\n    def cast(self, cost):\n        if self.mp >= cost:\n            self.mp -= cost\n            return True\n        return False\n",
+  "check": "Mage = need(\"Mage\"); Hero = need(\"Hero\")\nm = Mage(\"Lyra\")\nassert (m.name, m.hp, m.mp) == (\"Lyra\", 80, 50), \"Mage('Lyra') ควรมี hp=80, mp=50\"\nassert m.cast(20) is True and m.mp == 30, \"cast(20) ควรสำเร็จและเหลือ mp 30\"\nassert m.cast(40) is False and m.mp == 30, \"mp ไม่พอต้องคืน False และไม่หัก mp\"\nassert isinstance(m, Hero), \"Mage ต้องสืบทอดจาก Hero\"\nm.take_damage(100)\nassert not m.is_alive(), \"เมธอดของ Hero ต้องใช้ได้กับ Mage\"",
+  "hint": "ใน __init__ ของ Mage: super().__init__(name, hp) แล้วค่อย self.mp = mp",
+  "id": 21,
+  "inputs": []
+ },
+ {
+  "realm": 5,
+  "title": "เหรียญที่บวกได้",
+  "monster": "อัศวินกฎเหล็ก",
+  "story": "อัศวินกฎเหล็กท้าให้ทำให้อ็อบเจกต์ 'เหรียญทอง' บวกกันและเปรียบเทียบกันได้เหมือนตัวเลข",
+  "lesson": "**เมธอดพิเศษ (dunder methods)** ขึ้นต้นและลงท้ายด้วย `__` ช่วยให้คลาสของเราทำงานกับไวยากรณ์ของ Python\n\n| เมธอด | ทำงานเมื่อ |\n|---|---|\n| `__str__` | `print(obj)` / `str(obj)` |\n| `__repr__` | แสดงตอนดีบัก |\n| `__add__` | `a + b` |\n| `__eq__` | `a == b` |\n| `__lt__` | `a < b` (ทำให้ `sorted` ใช้ได้) |\n| `__len__` | `len(obj)` |\n\n```python\nclass Vec:\n    def __init__(self, x): self.x = x\n    def __add__(self, other): return Vec(self.x + other.x)\n    def __str__(self): return f\"Vec({self.x})\"\n```",
+  "task": "เขียนคลาส `Gold(amount)` ให้ `Gold(5) + Gold(7)` ได้ `Gold` ใหม่, `str()` ได้ `\"12 gold\"`, เปรียบเทียบ `<` และ `==` ตามจำนวนได้ (`sorted` ต้องใช้ได้)",
+  "starter": "class Gold:\n    def __init__(self, amount):\n        self.amount = amount\n",
+  "solution": "class Gold:\n    def __init__(self, amount):\n        self.amount = amount\n\n    def __add__(self, other):\n        return Gold(self.amount + other.amount)\n\n    def __str__(self):\n        return f\"{self.amount} gold\"\n\n    def __lt__(self, other):\n        return self.amount < other.amount\n\n    def __eq__(self, other):\n        return self.amount == other.amount\n",
+  "check": "Gold = need(\"Gold\")\nassert str(Gold(5) + Gold(7)) == \"12 gold\", \"str(Gold(5) + Gold(7)) ควรได้ '12 gold'\"\nassert isinstance(Gold(1) + Gold(2), Gold), \"การบวกต้องคืน Gold\"\nassert Gold(3) < Gold(4) and not (Gold(4) < Gold(3)), \"ต้องเปรียบเทียบด้วย < ได้\"\nassert Gold(2) == Gold(2) and Gold(2) != Gold(3), \"ต้องเปรียบเทียบด้วย == ได้\"\nassert [g.amount for g in sorted([Gold(5), Gold(1), Gold(3)])] == [1, 3, 5], \"sorted ต้องใช้ได้\"",
+  "hint": "เพิ่ม __add__ (คืน Gold ใหม่), __str__, __lt__, __eq__ โดยเทียบที่ self.amount",
+  "id": 22,
+  "inputs": []
+ },
+ {
+  "realm": 5,
+  "title": "กระเป๋าเงินมีกุญแจ",
+  "monster": "ราชาอัศวินเกราะทอง",
+  "story": "กระเป๋าเงินวิเศษต้องไม่ยอมให้ใครตั้งยอดเงินติดลบ แม้ตอนสร้างก็ตาม",
+  "lesson": "**property** ทำให้การอ่าน/เขียนแอตทริบิวต์ผ่านเมธอดได้ โดยผู้ใช้ยังเขียน `obj.x = ...` เหมือนเดิม จึงใส่กฎตรวจสอบได้\n\n```python\nclass Temp:\n    def __init__(self, c):\n        self.celsius = c           # เรียก setter ด้วย\n\n    @property\n    def celsius(self):             # getter\n        return self._c\n\n    @celsius.setter\n    def celsius(self, value):      # setter\n        if value < -273.15:\n            raise ValueError(\"too cold\")\n        self._c = value\n```\n\nชื่อที่ขึ้นต้นด้วย `_` เป็นธรรมเนียมบอกว่า \"ใช้ภายในคลาส\" ส่วน `raise` ใช้โยนข้อผิดพลาด",
+  "task": "เขียนคลาส `Wallet(gold)` ที่มี property `gold` ถ้าตั้งค่าติดลบให้ `raise ValueError` (รวมถึงตอนสร้างอ็อบเจกต์ด้วย) และเมธอด `spend(n)` ลดเงินลง n โดยใช้กฎเดียวกัน",
+  "starter": "class Wallet:\n    def __init__(self, gold):\n        self.gold = gold\n",
+  "solution": "class Wallet:\n    def __init__(self, gold):\n        self.gold = gold\n\n    @property\n    def gold(self):\n        return self._gold\n\n    @gold.setter\n    def gold(self, value):\n        if value < 0:\n            raise ValueError(\"gold cannot be negative\")\n        self._gold = value\n\n    def spend(self, n):\n        self.gold -= n\n",
+  "check": "Wallet = need(\"Wallet\")\nassert isinstance(Wallet.gold, property), \"gold ต้องเป็น property\"\nw = Wallet(10)\nassert w.gold == 10, \"Wallet(10).gold ควรได้ 10\"\nw.gold = 5\nassert w.gold == 5, \"ตั้งค่า gold = 5 ได้\"\nfor bad in (lambda: setattr(w, \"gold\", -1), lambda: Wallet(-5), lambda: w.spend(99)):\n    try:\n        bad()\n    except ValueError:\n        pass\n    else:\n        fail(\"ค่าติดลบต้อง raise ValueError (ตอนตั้งค่า ตอนสร้าง และตอน spend)\")\nw.spend(2)\nassert w.gold == 3, \"spend(2) แล้วควรเหลือ 3\"",
+  "hint": "สร้าง @property gold คืน self._gold และ @gold.setter ตรวจ value < 0 แล้ว raise ValueError ส่วน spend ใช้ self.gold -= n",
+  "id": 23,
+  "inputs": []
+ },
+ {
+  "realm": 6,
+  "title": "คาถาย่อ",
+  "monster": "อิมพ์ซนน้อย",
+  "story": "อิมพ์ซนน้อยบ่นว่าโค้ดยาวเกินไป มันชอบเวทย่อที่ทำสิ่งเดียวกันได้ในบรรทัดเดียว",
+  "lesson": "**comprehension** สร้าง list/dict/set จากลูปในบรรทัดเดียว อ่านง่ายและเป็นที่นิยมมากใน Python\n\n```python\nsquares = [x * x for x in range(5)]          # [0, 1, 4, 9, 16]\nevens   = [x for x in range(10) if x % 2 == 0]   # มีเงื่อนไขกรอง\nlengths = {w: len(w) for w in [\"a\", \"bb\"]}   # dict comprehension\nunique  = {c for c in \"hello\"}               # set comprehension\n```\n\nรูปแบบ: `[นิพจน์ for ตัวแปร in ชุดข้อมูล if เงื่อนไข]`\n\nถ้าซับซ้อนมากจนอ่านยาก ให้กลับไปใช้ลูปปกติ ความอ่านง่ายสำคัญกว่าความสั้น",
+  "task": "ใช้ comprehension สร้าง `evens_sq` = กำลังสองของเลขคู่ใน `range(10)`, `lengths` = dict ชื่อ → ความยาวชื่อ จาก `names`, และ `long_names` = รายชื่อที่ยาวกว่า 4 ตัวอักษร",
+  "starter": "names = [\"Aria\", \"Bartholomew\", \"Cyra\", \"Dmitri\"]\n",
+  "solution": "names = [\"Aria\", \"Bartholomew\", \"Cyra\", \"Dmitri\"]\nevens_sq = [x * x for x in range(10) if x % 2 == 0]\nlengths = {n: len(n) for n in names}\nlong_names = [n for n in names if len(n) > 4]\n",
+  "check": "assert need(\"evens_sq\") == [0, 4, 16, 36, 64], \"evens_sq ควรเป็น [0, 4, 16, 36, 64]\"\nassert need(\"lengths\") == {\"Aria\": 4, \"Bartholomew\": 11, \"Cyra\": 4, \"Dmitri\": 6}, \"lengths ไม่ถูกต้อง\"\nassert need(\"long_names\") == [\"Bartholomew\", \"Dmitri\"], \"long_names ควรเป็น ['Bartholomew', 'Dmitri']\"\nassert src.count(\" for \") >= 3, \"ใช้ comprehension สามอัน\"",
+  "hint": "[x * x for x in range(10) if x % 2 == 0] / {n: len(n) for n in names} / [n for n in names if len(n) > 4]",
+  "id": 24,
+  "inputs": []
+ },
+ {
+  "realm": 6,
+  "title": "สายธารฟีโบนัชชี",
+  "monster": "อิมพ์นักคำนวณ",
+  "story": "อิมพ์นักคำนวณขอเลขฟีโบนัชชีเป็นสาย ๆ มันไม่ต้องการทั้งหมดทีเดียว ขอแค่ทีละตัวเมื่อมันหิว",
+  "lesson": "**generator** คือฟังก์ชันที่ใช้ `yield` ส่งค่าออกมาทีละตัว แล้วหยุดรอ ไม่ต้องสร้างทั้งชุดในหน่วยความจำ จึงจัดการข้อมูลมหาศาลหรือลำดับไม่รู้จบได้\n\n```python\ndef count_up(n):\n    i = 0\n    while i < n:\n        yield i\n        i += 1\n\nfor x in count_up(3):\n    print(x)          # 0 1 2\n\ng = count_up(10**12)  # ไม่ช้า เพราะยังไม่คำนวณจริง\nnext(g)               # 0 ขอค่าถัดไปทีละตัว\n```\n\nลำดับฟีโบนัชชี: 0, 1, 1, 2, 3, 5, 8 ... ตัวถัดไปคือผลบวกสองตัวก่อนหน้า",
+  "task": "เขียน generator `fib(n)` ที่ `yield` เลขฟีโบนัชชี n ตัวแรก (`list(fib(7))` → `[0, 1, 1, 2, 3, 5, 8]`) ต้องไม่สร้าง list ทั้งชุดล่วงหน้า (`fib(10**9)` ต้องขอทีละตัวได้ทันที)",
+  "starter": "def fib(n):\n    pass\n",
+  "solution": "def fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        yield a\n        a, b = b, a + b\n",
+  "check": "import inspect\nfib = need(\"fib\")\nassert inspect.isgeneratorfunction(fib), \"fib ต้องเป็น generator (ใช้ yield)\"\nassert list(fib(7)) == [0, 1, 1, 2, 3, 5, 8], \"list(fib(7)) ควรเป็น [0, 1, 1, 2, 3, 5, 8]\"\nassert list(fib(0)) == [], \"fib(0) ควรไม่ให้อะไรเลย\"\ng = fib(10**9)\nassert [next(g) for _ in range(5)] == [0, 1, 1, 2, 3], \"ต้องขอค่าทีละตัวจาก fib(10**9) ได้ทันที\"",
+  "hint": "เก็บ a, b = 0, 1 วนลูป n รอบ แต่ละรอบ yield a แล้ว a, b = b, a + b",
+  "id": 25,
+  "inputs": []
+ },
+ {
+  "realm": 6,
+  "title": "เวทนับครั้ง",
+  "monster": "อิมพ์ผู้ห่อเวท",
+  "story": "อิมพ์ผู้ห่อเวทต้องการห่อทุกคาถาด้วยตัวนับ เพื่อรู้ว่าแต่ละคาถาถูกร่ายไปกี่ครั้ง",
+  "lesson": "**decorator** คือฟังก์ชันที่รับฟังก์ชันเข้ามา แล้วคืนฟังก์ชันใหม่ที่เพิ่มความสามารถ เขียนด้วย `@ชื่อ` เหนือฟังก์ชัน\n\n```python\nimport functools\n\ndef shout(func):\n    @functools.wraps(func)           # รักษาชื่อและ docstring เดิม\n    def wrapper(*args, **kwargs):\n        return func(*args, **kwargs).upper()\n    return wrapper\n\n@shout\ndef hi(name):\n    return f\"hi {name}\"      # hi(\"a\") → \"HI A\"\n```\n\n`@shout` เหนือ `def hi` ก็คือ `hi = shout(hi)` ฟังก์ชันเป็นอ็อบเจกต์ จึงใส่แอตทริบิวต์ได้ เช่น `wrapper.calls = 0`",
+  "task": "เขียน decorator `count_calls` ที่เก็บจำนวนครั้งที่ถูกเรียกไว้ใน `.calls` ของฟังก์ชัน (เริ่มที่ 0) ผลลัพธ์ของฟังก์ชันเดิมต้องไม่เปลี่ยน และใช้ `functools.wraps` เพื่อรักษาชื่อกับ docstring",
+  "starter": "import functools\n\ndef count_calls(func):\n    return func  # แก้ตรงนี้\n\n@count_calls\ndef greet(name):\n    \"\"\"Greets.\"\"\"\n    return f\"Hello, {name}\"\n",
+  "solution": "import functools\n\ndef count_calls(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        wrapper.calls += 1\n        return func(*args, **kwargs)\n    wrapper.calls = 0\n    return wrapper\n\n@count_calls\ndef greet(name):\n    \"\"\"Greets.\"\"\"\n    return f\"Hello, {name}\"\n",
+  "check": "greet = need(\"greet\")\nassert getattr(greet, \"calls\", None) == 0, \"greet.calls ต้องเริ่มที่ 0\"\nassert greet(\"A\") == \"Hello, A\", \"ผลลัพธ์ของ greet ต้องไม่เปลี่ยน\"\ngreet(\"B\")\nassert greet.calls == 2, \"เรียกสองครั้งแล้ว calls ควรเป็น 2\"\nassert greet.__name__ == \"greet\" and greet.__doc__ == \"Greets.\", \"ใช้ functools.wraps เพื่อรักษาชื่อและ docstring\"",
+  "hint": "ใน wrapper: wrapper.calls += 1 แล้ว return func(*args, **kwargs) และตั้ง wrapper.calls = 0 ก่อน return wrapper",
+  "id": 26,
+  "inputs": []
+ },
+ {
+  "realm": 6,
+  "title": "ประตูที่ปิดเอง",
+  "monster": "ราชาอิมพ์",
+  "story": "ราชาอิมพ์เปิดประตูมิติได้ แต่ต้องปิดทุกครั้งไม่ว่าเกิดเรื่องร้ายอะไรขึ้น",
+  "lesson": "**context manager** ใช้กับ `with` เพื่อรับประกันว่า \"การเก็บกวาด\" จะเกิดขึ้นเสมอ แม้เกิดข้อผิดพลาดกลางทาง ตัวอย่างที่คุ้นเคยคือ `with open(...) as f:` ที่ปิดไฟล์ให้เอง\n\nสร้างเองได้ง่าย ๆ ด้วย `contextlib.contextmanager`\n\n```python\nfrom contextlib import contextmanager\n\n@contextmanager\ndef tag(name):\n    print(f\"<{name}>\")\n    try:\n        yield            # โค้ดใน with จะทำงานตรงนี้\n    finally:\n        print(f\"</{name}>\")   # ทำงานเสมอ\n\nwith tag(\"b\"):\n    print(\"hi\")\n```\n\n`yield` ครั้งเดียวคั่นกลางระหว่างสิ่งที่ทำตอน \"เข้า\" กับตอน \"ออก\" และ `try/finally` ช่วยให้ตอนออกทำงานแน่นอน",
+  "task": "เขียน `guard(log)` เป็น context manager ที่ `log.append(\"enter\")` ตอนเข้า และ `log.append(\"exit\")` ตอนออก (ต้องออกเสมอแม้เกิด exception ในบล็อก `with`)",
+  "starter": "from contextlib import contextmanager\n\n@contextmanager\ndef guard(log):\n    yield\n",
+  "solution": "from contextlib import contextmanager\n\n@contextmanager\ndef guard(log):\n    log.append(\"enter\")\n    try:\n        yield\n    finally:\n        log.append(\"exit\")\n",
+  "check": "guard = need(\"guard\")\nlog = []\nwith guard(log):\n    log.append(\"work\")\nassert log == [\"enter\", \"work\", \"exit\"], f\"ควรได้ ['enter', 'work', 'exit'] แต่ได้ {log}\"\nlog2 = []\ntry:\n    with guard(log2):\n        raise RuntimeError(\"boom\")\nexcept RuntimeError:\n    pass\nassert log2 == [\"enter\", \"exit\"], \"เมื่อเกิด exception ต้องยังมี 'exit' (ใช้ try/finally)\"",
+  "hint": "append enter ก่อน แล้ว try: yield finally: append exit",
+  "id": 27,
+  "inputs": []
+ },
+ {
+  "realm": 7,
+  "title": "หารด้วยศูนย์",
+  "monster": "ผีบั๊กตัวแรก",
+  "story": "ผีบั๊กตัวแรกชอบทำให้โปรแกรมล้ม ถ้าคุณดักมันได้ มันจะสงบลง",
+  "lesson": "เมื่อเกิดข้อผิดพลาด Python จะ **raise exception** ถ้าไม่มีใครจัดการ โปรแกรมจะหยุด ดักจับด้วย `try / except`\n\n```python\ntry:\n    n = int(\"abc\")\nexcept ValueError:\n    n = 0\nelse:\n    print(\"ไม่มีข้อผิดพลาด\")   # ทำงานเมื่อ try ไม่พัง\nfinally:\n    print(\"ทำเสมอ\")            # ทำงานเสมอ\n```\n\nระบุชนิดข้อผิดพลาดให้เจาะจง เช่น `ZeroDivisionError`, `ValueError`, `KeyError`, `TypeError` อย่าใช้ `except:` เปล่า ๆ เพราะจะกลบบั๊กจริงไปด้วย",
+  "task": "เขียน `safe_div(a, b)` คืน `a / b` แต่ถ้าหารด้วยศูนย์ให้คืน `None` และ `parse_gold(text)` แปลงสตริงเป็น `int` ถ้าแปลงไม่ได้ (`ValueError`) ให้คืน `0`",
+  "starter": "def safe_div(a, b):\n    pass\n\ndef parse_gold(text):\n    pass\n",
+  "solution": "def safe_div(a, b):\n    try:\n        return a / b\n    except ZeroDivisionError:\n        return None\n\ndef parse_gold(text):\n    try:\n        return int(text)\n    except ValueError:\n        return 0\n",
+  "check": "safe_div = need(\"safe_div\"); parse_gold = need(\"parse_gold\")\nassert safe_div(10, 4) == 2.5, \"safe_div(10, 4) ควรได้ 2.5\"\nassert safe_div(1, 0) is None, \"safe_div(1, 0) ควรได้ None\"\nassert parse_gold(\"42\") == 42, \"parse_gold('42') ควรได้ 42\"\nassert parse_gold(\"abc\") == 0 and parse_gold(\"\") == 0, \"parse_gold('abc') ควรได้ 0\"\nassert \"except\" in src, \"ใช้ try/except ด้วยนะ\"",
+  "hint": "try: return a / b  except ZeroDivisionError: return None (parse_gold ใช้ ValueError)",
+  "id": 28,
+  "inputs": []
+ },
+ {
+  "realm": 7,
+  "title": "ซื้อของไม่พอ",
+  "monster": "ผีบั๊กพ่อค้า",
+  "story": "พ่อค้าผีรับเฉพาะลูกค้าที่มีเงินพอ ถ้าไม่พอต้องมีข้อผิดพลาดเฉพาะตัวของตลาดนี้",
+  "lesson": "สร้างชนิดข้อผิดพลาดของตัวเองได้โดยสืบทอดจาก `Exception` ทำให้โค้ดที่เรียกใช้จัดการเฉพาะกรณีนั้นได้ชัดเจน\n\n```python\nclass OutOfStock(Exception):\n    pass\n\ndef take(stock, n):\n    if n > stock:\n        raise OutOfStock(f\"only {stock} left\")\n    return stock - n\n\ntry:\n    take(2, 5)\nexcept OutOfStock as e:\n    print(e)          # only 2 left\n```\n\n`raise` โยนข้อผิดพลาด ข้อความที่ใส่ในวงเล็บอ่านได้จาก `str(e)` หลักการ: ฟังก์ชันควรโยนข้อผิดพลาดเมื่อทำงานไม่ได้ แทนที่จะคืนค่าแปลก ๆ แบบเงียบ ๆ",
+  "task": "สร้างข้อผิดพลาด `NotEnoughGold(Exception)` และฟังก์ชัน `buy(gold, price)` คืนเงินที่เหลือ ถ้าเงินไม่พอให้ `raise NotEnoughGold(f\"need {price - gold} more\")`",
+  "starter": "# สร้าง NotEnoughGold และ buy ที่นี่\n",
+  "solution": "class NotEnoughGold(Exception):\n    pass\n\ndef buy(gold, price):\n    if gold < price:\n        raise NotEnoughGold(f\"need {price - gold} more\")\n    return gold - price\n",
+  "check": "NotEnoughGold = need(\"NotEnoughGold\"); buy = need(\"buy\")\nassert issubclass(NotEnoughGold, Exception), \"NotEnoughGold ต้องสืบทอดจาก Exception\"\nassert buy(10, 4) == 6, \"buy(10, 4) ควรได้ 6\"\nassert buy(5, 5) == 0, \"buy(5, 5) ควรได้ 0\"\ntry:\n    buy(3, 8)\nexcept NotEnoughGold as e:\n    assert str(e) == \"need 5 more\", f\"ข้อความควรเป็น 'need 5 more' แต่ได้ {str(e)!r}\"\nelse:\n    fail(\"buy(3, 8) ต้อง raise NotEnoughGold\")",
+  "hint": "class NotEnoughGold(Exception): pass แล้วใน buy: if gold < price: raise NotEnoughGold(...)",
+  "id": 29,
+  "inputs": []
+ },
+ {
+  "realm": 7,
+  "title": "ไฟล์เซฟเกม",
+  "monster": "ผีบั๊กนักบันทึก",
+  "story": "ผีบั๊กนักบันทึกเก็บทุกอย่างไว้ในไฟล์ ถ้าคุณเซฟและโหลดข้อมูลฮีโร่กลับมาได้ครบ มันจะปล่อยคุณผ่าน",
+  "lesson": "อ่าน/เขียนไฟล์ด้วย `open()` ร่วมกับ `with` เพื่อให้ปิดไฟล์อัตโนมัติ โหมดที่ใช้บ่อย: `\"r\"` อ่าน, `\"w\"` เขียนทับ, `\"a\"` เขียนต่อท้าย ควรระบุ `encoding=\"utf-8\"` เสมอ\n\n```python\nwith open(\"note.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"hello\\n\")\n\nwith open(\"note.txt\", encoding=\"utf-8\") as f:\n    text = f.read()\n```\n\n**JSON** คือรูปแบบข้อความมาตรฐานสำหรับแลกเปลี่ยนข้อมูล แปลงได้ตรงกับ dict/list ของ Python\n\n```python\nimport json\njson.dump(data, f)        # เขียน data ลงไฟล์ f\ndata = json.load(f)       # อ่านจากไฟล์ f กลับเป็น dict/list\njson.dumps(data)          # เป็นสตริง   json.loads(s) กลับเป็นข้อมูล\n```\n\n(ไฟล์ในเกมนี้อยู่ในหน่วยความจำของเบราว์เซอร์ จึงหายเมื่อรีเฟรชหน้า)",
+  "task": "เขียน `player` ลงไฟล์ `save.json` ด้วย `json.dump` (ใน `with open(..., \"w\", encoding=\"utf-8\")`) แล้วอ่านกลับด้วย `json.load` เก็บใน `loaded` จากนั้นพิมพ์ `loaded[\"name\"]`",
+  "starter": "import json\n\nplayer = {\"name\": \"Aria\", \"level\": 7, \"items\": [\"sword\", \"potion\"]}\n",
+  "solution": "import json\n\nplayer = {\"name\": \"Aria\", \"level\": 7, \"items\": [\"sword\", \"potion\"]}\nwith open(\"save.json\", \"w\", encoding=\"utf-8\") as f:\n    json.dump(player, f)\nwith open(\"save.json\", encoding=\"utf-8\") as f:\n    loaded = json.load(f)\nprint(loaded[\"name\"])\n",
+  "check": "import os, json as _json\nassert os.path.exists(\"save.json\"), \"ยังไม่พบไฟล์ save.json ให้เขียนไฟล์ด้วย open(...)\"\nwith open(\"save.json\", encoding=\"utf-8\") as f:\n    on_disk = _json.load(f)\nassert on_disk == need(\"player\"), \"ข้อมูลในไฟล์ต้องตรงกับ player\"\nassert need(\"loaded\") == need(\"player\"), \"loaded ต้องเท่ากับ player\"\nassert last(out) == \"Aria\", \"พิมพ์ loaded['name']\"\nos.remove(\"save.json\")",
+  "hint": "with open(\"save.json\", \"w\", encoding=\"utf-8\") as f: json.dump(player, f) แล้วเปิดอ่านด้วย json.load(f)",
+  "id": 30,
+  "inputs": []
+ },
+ {
+  "realm": 7,
+  "title": "ล่าตัวเลขในบันทึก",
+  "monster": "ราชาบั๊ก",
+  "story": "ราชาบั๊กซ่อนความลับไว้ในบันทึกการต่อสู้ ต้องใช้เวทจับรูปแบบข้อความถึงจะดึงออกมาได้",
+  "lesson": "**regex (regular expression)** คือภาษาสำหรับอธิบายรูปแบบของข้อความ ใช้ผ่านโมดูล `re`\n\n| รูปแบบ | ความหมาย |\n|---|---|\n| `\\d` | ตัวเลข 1 ตัว |\n| `\\w` | ตัวอักษร/ตัวเลข/ขีดล่าง 1 ตัว |\n| `+` | ซ้ำ 1 ครั้งขึ้นไป |\n| `( )` | จับกลุ่มที่ต้องการดึงออกมา |\n| `^` `$` | ต้นบรรทัด / ท้ายบรรทัด (ใช้ `re.MULTILINE`) |\n\n```python\nimport re\ntext = \"hp=30 mp=12\"\nre.findall(r\"(\\w+)=(\\d+)\", text)   # [(\"hp\",\"30\"), (\"mp\",\"12\")]\nre.findall(r\"\\d+\", text)            # [\"30\", \"12\"]\n```\n\nใส่ `r` หน้าสตริง (raw string) เพื่อไม่ให้ `\\` ถูกตีความซ้ำ`findall` คืน list ของสิ่งที่จับได้ถ้ามีวงเล็บจะคืนเฉพาะส่วนในวงเล็บ",
+  "task": "จาก `log` ให้หาความเสียหายรวมที่ Aria ทำ (`Aria hit X for N`) เก็บใน `aria_damage` และรายชื่อคนที่ใช้เวทรักษา (`X healed Y for N`) เก็บใน `healers` ใช้ `re.findall` กับ `re.MULTILINE`",
+  "starter": "import re\n\nlog = \"\"\"Aria hit Goblin for 12\nGoblin hit Aria for 5\nAria hit Goblin for 20\nBram healed Aria for 8\"\"\"\n",
+  "solution": "import re\n\nlog = \"\"\"Aria hit Goblin for 12\nGoblin hit Aria for 5\nAria hit Goblin for 20\nBram healed Aria for 8\"\"\"\naria_damage = sum(int(n) for n in re.findall(r\"^Aria hit \\w+ for (\\d+)$\", log, re.MULTILINE))\nhealers = re.findall(r\"^(\\w+) healed\", log, re.MULTILINE)\n",
+  "check": "assert need(\"aria_damage\") == 32, \"aria_damage ควรเป็น 12 + 20 = 32 (นับเฉพาะที่ Aria เป็นผู้โจมตี)\"\nassert need(\"healers\") == [\"Bram\"], \"healers ควรเป็น ['Bram']\"\nassert \"re.\" in src, \"ใช้โมดูล re ด้วยนะ\"",
+  "hint": "re.findall(r\"^Aria hit \\w+ for (\\d+)$\", log, re.MULTILINE) แล้วแปลงเป็น int และ sum",
+  "id": 31,
+  "inputs": []
+ },
+ {
+  "realm": 8,
+  "title": "ทะเบียนมอนสเตอร์",
+  "monster": "ผู้พิทักษ์ประตูปราสาท",
+  "story": "ประตูปราสาทบันทึกมอนสเตอร์ทุกตัวด้วยมาตรฐานนักพัฒนามืออาชีพ: เขียนสั้น ชัด และมีชนิดข้อมูลกำกับ",
+  "lesson": "โค้ดระดับมืออาชีพบอกชนิดข้อมูลชัดเจนด้วย **type hints** แม้ Python จะไม่บังคับตอนรัน แต่ช่วยให้คนและเครื่องมืออย่าง `mypy` ตรวจความผิดพลาดได้ก่อน\n\n```python\ndef area(w: float, h: float) -> float:\n    return w * h\n\nnames: list[str] = [\"a\", \"b\"]\n```\n\n**`@dataclass`** สร้างตัวสร้าง `__init__`, `__repr__`, `__eq__` ให้อัตโนมัติจากฟิลด์ที่ประกาศ\n\n```python\nfrom dataclasses import dataclass\n\n@dataclass\nclass Point:\n    x: int\n    y: int = 0          # ค่าเริ่มต้น\n\nPoint(1) == Point(1, 0)   # True\nprint(Point(1))           # Point(x=1, y=0)\n```\n\nลดโค้ดซ้ำซ้อนไปได้เยอะ และยังเพิ่มเมธอดของเราเองได้ตามปกติ",
+  "task": "ทำให้ `Monster` เป็น dataclass ที่มีฟิลด์ `name: str`, `hp: int`, `atk: int = 5` เพิ่มเมธอด `is_dead(self) -> bool` (hp <= 0) และเขียน `strongest(monsters: list[Monster]) -> Monster` คืนตัวที่ `atk` สูงสุด",
+  "starter": "from dataclasses import dataclass\n\nclass Monster:\n    pass\n\ndef strongest(monsters):\n    pass\n",
+  "solution": "from dataclasses import dataclass\n\n@dataclass\nclass Monster:\n    name: str\n    hp: int\n    atk: int = 5\n\n    def is_dead(self) -> bool:\n        return self.hp <= 0\n\ndef strongest(monsters: list[Monster]) -> Monster:\n    return max(monsters, key=lambda m: m.atk)\n",
+  "check": "Monster = need(\"Monster\"); strongest = need(\"strongest\")\nassert hasattr(Monster, \"__dataclass_fields__\"), \"Monster ต้องใช้ @dataclass\"\nassert Monster(\"Orc\", 30) == Monster(\"Orc\", 30), \"dataclass ต้องเทียบค่าด้วย == ได้\"\nassert repr(Monster(\"Orc\", 30)) == \"Monster(name='Orc', hp=30, atk=5)\", \"atk ต้องมีค่าเริ่มต้น 5\"\nassert Monster(\"A\", 0).is_dead() and not Monster(\"A\", 1).is_dead(), \"is_dead ต้องเป็นจริงเมื่อ hp <= 0\"\nms = [Monster(\"A\", 10, 3), Monster(\"B\", 10, 9), Monster(\"C\", 10, 7)]\nassert strongest(ms).name == \"B\", \"strongest ควรคืน B (atk 9)\"\nanns = Monster.__annotations__\nassert anns.get(\"name\") is str and anns.get(\"hp\") is int and anns.get(\"atk\") is int, \"ใส่ type hints: name: str, hp: int, atk: int\"\nassert \"return\" in strongest.__annotations__, \"ใส่ type hint ผลลัพธ์ของ strongest ด้วย (-> Monster)\"",
+  "hint": "@dataclass แล้วประกาศ name: str / hp: int / atk: int = 5 และ strongest ใช้ max(..., key=lambda m: m.atk)",
+  "id": 32,
+  "inputs": []
+ },
+ {
+  "realm": 8,
+  "title": "ค้นหาแบบหั่นครึ่ง",
+  "monster": "อัศวินดำแห่งอัลกอริทึม",
+  "story": "อัศวินดำท้าแข่งความเร็ว มีรายชื่อสมบัติหนึ่งล้านชิ้น คุณต้องหาชิ้นที่ต้องการให้เร็วกว่าการไล่ดูทีละชิ้น",
+  "lesson": "ความเร็วของอัลกอริทึมวัดด้วย **Big-O** ว่าจำนวนงานโตขึ้นอย่างไรเมื่อข้อมูลเยอะขึ้น\n\n- `O(n)` ค้นทีละตัว: ข้อมูล 1,000,000 ตัว → ~1,000,000 ครั้ง\n- `O(log n)` หั่นครึ่งทุกรอบ: 1,000,000 ตัว → ~20 ครั้ง\n\n**binary search** ใช้กับ list ที่ **เรียงแล้ว** ดูตัวกลาง ถ้าเป้าหมายน้อยกว่าก็ทิ้งครึ่งหลัง มากกว่าก็ทิ้งครึ่งหน้า\n\n```python\nlo, hi = 0, len(items) - 1\nwhile lo <= hi:\n    mid = (lo + hi) // 2\n    if items[mid] == target: ...\n    elif items[mid] < target: lo = mid + 1\n    else: hi = mid - 1\n```\n\nอีกเทคนิคสำคัญคือ **memoization** จำผลที่เคยคำนวณแล้ว ใช้ `@functools.cache` ช่วยฟังก์ชันเรียกซ้ำที่คำนวณซ้ำ ๆ ให้เร็วขึ้นแบบก้าวกระโดด",
+  "task": "เขียน `binary_search(items, target)` คืนดัชนีของ target หรือ `-1` ถ้าไม่พบ (ต้องดูข้อมูลไม่เกิน 25 ตัวจาก list ขนาดล้าน) และทำ `fib(n)` แบบเรียกซ้ำให้เร็วด้วย `@cache` (`fib(80)` ต้องตอบทันที)",
+  "starter": "from functools import cache\n\ndef binary_search(items, target):\n    pass\n\ndef fib(n):\n    if n < 2:\n        return n\n    return fib(n - 1) + fib(n - 2)\n",
+  "solution": "from functools import cache\n\ndef binary_search(items, target):\n    lo, hi = 0, len(items) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        value = items[mid]\n        if value == target:\n            return mid\n        if value < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n\n@cache\ndef fib(n):\n    if n < 2:\n        return n\n    return fib(n - 1) + fib(n - 2)\n",
+  "check": "bs = need(\"binary_search\"); fib = need(\"fib\")\nclass Counting(list):\n    reads = 0\n    def __getitem__(self, i):\n        Counting.reads += 1\n        return list.__getitem__(self, i)\nsmall = [1, 3, 5, 7, 9]\nassert [bs(small, v) for v in small] == [0, 1, 2, 3, 4], \"ต้องคืนดัชนีที่ถูกต้อง\"\nassert bs(small, 4) == -1 and bs([], 1) == -1, \"ไม่พบต้องคืน -1\"\nbig = Counting(range(0, 2_000_000, 2))\nassert bs(big, 1_234_568) == 617_284, \"ค้นในลิสต์ใหญ่ต้องได้ดัชนี 617284\"\nassert Counting.reads <= 25, f\"ดูข้อมูลไป {Counting.reads} ครั้ง เกินไป ต้องหั่นครึ่ง (O(log n))\"\nassert bs(big, 7) == -1, \"เลขคี่ไม่มีในลิสต์ ต้องได้ -1\"\nassert fib(80) == 23416728348467685, \"fib(80) ควรได้ 23416728348467685 (ใช้ @cache)\"",
+  "hint": "binary_search: lo, hi แล้ววน while lo <= hi ดู items[mid] ส่วน fib แค่ใส่ @cache เหนือ def",
+  "id": 33,
+  "inputs": []
+ },
+ {
+  "realm": 8,
+  "title": "ปล้นสมบัติพร้อมกัน",
+  "monster": "เงาแห่งกาลเวลา",
+  "story": "เงาแห่งกาลเวลาทำให้ทุกอย่างช้าลง คุณต้องเก็บสมบัติสามชิ้นที่ปรากฏต่างเวลาพร้อมกัน แทนที่จะยืนรอทีละชิ้น",
+  "lesson": "งานที่ต้อง **รอ** เช่น เรียกเว็บ อ่านดิสก์ รอฐานข้อมูล ไม่จำเป็นต้องรอทีละอย่าง **asyncio** ให้งานหลายอย่างรอพร้อมกันบนเธรดเดียว\n\n```python\nimport asyncio\n\nasync def job(name, delay):          # async def = coroutine\n    await asyncio.sleep(delay)       # await = ระหว่างรอ ให้งานอื่นทำต่อ\n    return name\n\nasync def main():\n    results = await asyncio.gather(job(\"a\", 1), job(\"b\", 1))\n    return results                   # รอรวม ~1 วินาที ไม่ใช่ 2\n```\n\n`asyncio.gather(...)` รันหลาย coroutine พร้อมกัน คืนผลลัพธ์เป็น list เรียงตามลำดับที่ส่งเข้าไป\n\n**หมายเหตุ:** ในโปรแกรมจริงเริ่มด้วย `asyncio.run(main())` แต่ในเกมนี้ระบบอยู่ใน event loop อยู่แล้ว จึงใช้ `await main()` ที่ระดับบนสุดได้เลย (โค้ดตัวอย่างด้านล่างทำไว้ให้แล้ว)",
+  "task": "เติมฟังก์ชัน `collect()` ให้ใช้ `asyncio.gather` เก็บ `fetch_loot` สามชิ้น: `\"gold\"`, `\"gem\"`, `\"scroll\"` (หน่วงชิ้นละ 0.2 วินาที) พร้อมกัน แล้วคืนผลลัพธ์เป็น list ตามลำดับเดิม เวลารวมต้องน้อยกว่า 0.45 วินาที (ถ้ารอทีละชิ้นจะเป็น 0.6)",
+  "starter": "import asyncio, time\n\nasync def fetch_loot(name, delay):\n    await asyncio.sleep(delay)\n    return name\n\nasync def collect():\n    return []   # แก้ตรงนี้\n\nstart = time.perf_counter()\nresults = await collect()\nelapsed = time.perf_counter() - start\nprint(results, f\"{elapsed:.1f}s\")\n",
+  "solution": "import asyncio, time\n\nasync def fetch_loot(name, delay):\n    await asyncio.sleep(delay)\n    return name\n\nasync def collect():\n    return await asyncio.gather(\n        fetch_loot(\"gold\", 0.2),\n        fetch_loot(\"gem\", 0.2),\n        fetch_loot(\"scroll\", 0.2),\n    )\n\nstart = time.perf_counter()\nresults = await collect()\nelapsed = time.perf_counter() - start\nprint(results, f\"{elapsed:.1f}s\")\n",
+  "check": "assert list(need(\"results\")) == [\"gold\", \"gem\", \"scroll\"], \"results ควรเป็น ['gold', 'gem', 'scroll'] ตามลำดับ\"\nassert need(\"elapsed\") < 0.45, f\"ใช้เวลา {need('elapsed'):.2f} วินาที ช้าเกินไป ต้องเก็บพร้อมกันด้วย asyncio.gather\"\nassert \"gather\" in src, \"ใช้ asyncio.gather ด้วยนะ\"",
+  "hint": "return await asyncio.gather(fetch_loot(\"gold\", 0.2), fetch_loot(\"gem\", 0.2), fetch_loot(\"scroll\", 0.2))",
+  "id": 34,
+  "inputs": []
+ },
+ {
+  "realm": 8,
+  "title": "บอสสุดท้าย: มังกรคลังสมบัติ",
+  "monster": "มังกรโค้ดทมิฬ",
+  "story": "มังกรโค้ดทมิฬอยู่บนกองสมบัติที่เต็มจนล้น มันจะพ่ายแพ้ก็ต่อเมื่อคุณสร้างระบบคลังไอเทมที่สมบูรณ์แบบ รวมทุกสิ่งที่ร่ำเรียนมา",
+  "lesson": "ถึงบอสสุดท้ายแล้ว งานนี้เหมือนโจทย์จริงในอาชีพ: ออกแบบคลาสที่ใช้ซ้ำได้ ใช้ข้อผิดพลาดเฉพาะทาง property, dunder methods และ comprehension ผสมกัน\n\nโครงสร้างที่ต้องสร้าง:\n\n- `Item` เป็น `@dataclass(frozen=True)` (แก้ค่าไม่ได้) ให้แล้วในโค้ดเริ่มต้น\n- `InventoryFull` เป็นข้อผิดพลาดเฉพาะ\n- `Inventory(capacity)` มี `add`, `remove`, `total_weight` (property), `__len__`, `__iter__`, `most_valuable(n)`\n\nหลักคิดแบบมืออาชีพ: **ทำงานทีละส่วน เขียนทดสอบสั้น ๆ ด้วยตัวเอง** ใช้ปุ่ม \"รันโค้ด\" ลองเรียกเมธอดและ `print` ผลก่อนกดโจมตี\n\nเคล็ดลับ: `sum(i.weight for i in self._items)` และ `sorted(items, key=..., reverse=True)` คือเพื่อนของคุณ",
+  "task": "เติม `Inventory`: `add(item)` เพิ่มไอเทม ถ้าน้ำหนักรวมหลังเพิ่มเกิน `capacity` ให้ `raise InventoryFull`, `remove(name)` ลบไอเทมตัวแรกที่ชื่อตรงกัน (ไม่พบให้ `raise KeyError(name)`), property `total_weight`, `__len__` (จำนวนไอเทม), `__iter__` (วนผ่านไอเทมตามลำดับที่เพิ่ม) และ `most_valuable(n=1)` คืน **ชื่อ** ไอเทมมูลค่าสูงสุด n ชิ้น เรียงจากมากไปน้อย",
+  "starter": "from dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass Item:\n    name: str\n    weight: float\n    value: int\n\nclass InventoryFull(Exception):\n    pass\n\nclass Inventory:\n    def __init__(self, capacity: float):\n        self.capacity = capacity\n        self._items = []\n\n    # เติมเมธอดที่เหลือ: add, remove, total_weight, __len__, __iter__, most_valuable\n",
+  "solution": "from dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass Item:\n    name: str\n    weight: float\n    value: int\n\nclass InventoryFull(Exception):\n    pass\n\nclass Inventory:\n    def __init__(self, capacity: float):\n        self.capacity = capacity\n        self._items = []\n\n    @property\n    def total_weight(self):\n        return sum(i.weight for i in self._items)\n\n    def add(self, item):\n        if self.total_weight + item.weight > self.capacity:\n            raise InventoryFull(f\"cannot carry {item.name}\")\n        self._items.append(item)\n\n    def remove(self, name):\n        for i, item in enumerate(self._items):\n            if item.name == name:\n                del self._items[i]\n                return\n        raise KeyError(name)\n\n    def __len__(self):\n        return len(self._items)\n\n    def __iter__(self):\n        return iter(self._items)\n\n    def most_valuable(self, n=1):\n        ranked = sorted(self._items, key=lambda i: i.value, reverse=True)\n        return [i.name for i in ranked[:n]]\n",
+  "check": "Inventory = need(\"Inventory\"); Item = need(\"Item\"); Full = need(\"InventoryFull\")\ninv = Inventory(10)\nassert len(inv) == 0 and inv.total_weight == 0, \"คลังใหม่ต้องว่าง (len = 0, total_weight = 0)\"\ninv.add(Item(\"sword\", 4, 50)); inv.add(Item(\"shield\", 5, 30))\nassert len(inv) == 2 and inv.total_weight == 9, \"หลังเพิ่ม 2 ชิ้น len = 2, total_weight = 9\"\ntry:\n    inv.add(Item(\"anvil\", 2, 5))\nexcept Full:\n    pass\nelse:\n    fail(\"น้ำหนักเกิน capacity ต้อง raise InventoryFull\")\nassert len(inv) == 2, \"เมื่อเพิ่มไม่สำเร็จ ห้ามมีไอเทมเพิ่มเข้ามา\"\ninv.add(Item(\"potion\", 1, 80))\nassert inv.total_weight == 10, \"น้ำหนักเต็มพอดีต้องเพิ่มได้ (ไม่เกิน capacity)\"\nassert [i.name for i in inv] == [\"sword\", \"shield\", \"potion\"], \"__iter__ ต้องวนตามลำดับที่เพิ่ม\"\nassert inv.most_valuable() == [\"potion\"], \"most_valuable() ควรได้ ['potion']\"\nassert inv.most_valuable(2) == [\"potion\", \"sword\"], \"most_valuable(2) ควรได้ ['potion', 'sword']\"\ninv.remove(\"sword\")\nassert [i.name for i in inv] == [\"shield\", \"potion\"] and inv.total_weight == 6, \"remove('sword') แล้วเหลือ shield, potion\"\ntry:\n    inv.remove(\"dragon\")\nexcept KeyError:\n    pass\nelse:\n    fail(\"remove ไอเทมที่ไม่มีต้อง raise KeyError\")\ninv2 = Inventory(100)\ninv2.add(Item(\"rock\", 1, 1)); inv2.add(Item(\"rock\", 1, 2))\ninv2.remove(\"rock\")\nassert [i.value for i in inv2] == [2], \"remove ต้องลบเฉพาะตัวแรกที่ชื่อตรงกัน\"\nassert isinstance(Inventory.total_weight, property), \"total_weight ต้องเป็น property\"",
+  "hint": "total_weight = sum(i.weight for i in self._items) / add: ตรวจ self.total_weight + item.weight > self.capacity ก่อน append / remove: วนหาตัวแรกแล้ว del",
+  "id": 35,
+  "inputs": []
+ }
+];
+const HARNESS = "import sys, io, json, time, inspect, builtins, ast\n\n\nclass QuestTimeout(BaseException):\n    pass\n\n\ndef _make_tracer(limit_s):\n    deadline = time.perf_counter() + limit_s\n    n = [0]\n\n    def tracer(frame, event, arg):\n        n[0] += 1\n        if n[0] % 1500 == 0 and time.perf_counter() > deadline:\n            raise QuestTimeout(\"โค้ดทำงานนานเกินไป (อาจวนลูปไม่รู้จบ หรือคำนวณช้าเกินไป)\")\n        return tracer\n\n    return tracer\n\n\nclass _Input:\n    def __init__(self, values):\n        self.q = [str(v) for v in values]\n\n    def __call__(self, prompt=\"\"):\n        if self.q:\n            return self.q.pop(0)\n        raise EOFError(\"input() ไม่มีข้อมูลให้อ่านแล้ว\")\n\n\ndef _new_ns(inputs):\n    return {\"__name__\": \"__main__\", \"input\": _Input(inputs)}\n\n\ndef run_sync(src, inputs=(), limit=3.0):\n    buf = io.StringIO()\n    old_out, old_trace = sys.stdout, sys.gettrace()\n    sys.stdout = buf\n    ns = _new_ns(inputs)\n    sys.settrace(_make_tracer(limit))\n    try:\n        exec(compile(src, \"<quest>\", \"exec\"), ns)\n    except BaseException as e:\n        e._partial = buf.getvalue()\n        raise\n    finally:\n        sys.settrace(old_trace)\n        sys.stdout = old_out\n    return buf.getvalue(), ns\n\n\nasync def run_async(src, inputs=(), limit=4.0):\n    buf = io.StringIO()\n    old_out, old_trace = sys.stdout, sys.gettrace()\n    sys.stdout = buf\n    ns = _new_ns(inputs)\n    sys.settrace(_make_tracer(limit))\n    try:\n        code = compile(src, \"<quest>\", \"exec\", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)\n        r = eval(code, ns)\n        if inspect.iscoroutine(r):\n            await r\n    except BaseException as e:\n        e._partial = buf.getvalue()\n        raise\n    finally:\n        sys.settrace(old_trace)\n        sys.stdout = old_out\n    return buf.getvalue(), ns\n\n\ndef fmt_error(e, fname=\"<quest>\"):\n    line = None\n    tb = e.__traceback__\n    while tb:\n        if tb.tb_frame.f_code.co_filename == fname:\n            line = tb.tb_lineno\n        tb = tb.tb_next\n    if isinstance(e, SyntaxError):\n        line = e.lineno\n        msg = e.msg\n    else:\n        msg = str(e)\n    s = f\"{type(e).__name__}: {msg}\" if not isinstance(e, QuestTimeout) else msg\n    if line and fname == \"<quest>\":\n        s += f\"  (บรรทัดที่ {line})\"\n    return s\n\n\nclass _Fail(AssertionError):\n    pass\n\n\ndef _check_env(src, out, ns):\n    def fail(msg):\n        raise _Fail(msg)\n\n    def need(name):\n        if name not in ns:\n            raise _Fail(f\"ไม่พบ `{name}` ในโค้ดของคุณ ตั้งชื่อให้ตรงตามโจทย์ด้วยนะ\")\n        return ns[name]\n\n    def lines(o):\n        return [l.rstrip() for l in o.strip().splitlines()]\n\n    def last(o):\n        ls = lines(o)\n        return ls[-1] if ls else \"\"\n\n    def run(inputs=(), limit=3.0):\n        return run_sync(src, inputs, limit)\n\n    return {\n        \"out\": out, \"ns\": ns, \"src\": src, \"fail\": fail, \"need\": need,\n        \"lines\": lines, \"last\": last, \"run\": run, \"__name__\": \"__check__\",\n    }\n\n\nasync def play(src, check_src, inputs_json, mode):\n    \"\"\"mode: 'run' = just run, 'check' = run and judge. Returns JSON string.\"\"\"\n    res = {\"ok\": False, \"out\": \"\", \"error\": \"\", \"msg\": \"\"}\n    inputs = json.loads(inputs_json)\n    ns = {}\n    out = \"\"\n    try:\n        out, ns = await run_async(src, inputs)\n        res[\"out\"] = out\n    except (Exception, QuestTimeout) as e:\n        res[\"error\"] = fmt_error(e)\n        res[\"out\"] = getattr(e, \"_partial\", \"\")\n        return json.dumps(res, ensure_ascii=False)\n    if mode != \"check\":\n        res[\"ok\"] = True\n        return json.dumps(res, ensure_ascii=False)\n    env = _check_env(src, out, ns)\n    old_trace = sys.gettrace()\n    sys.settrace(_make_tracer(5.0))\n    try:\n        exec(compile(check_src, \"<check>\", \"exec\"), env)\n        res[\"ok\"] = True\n    except _Fail as e:\n        res[\"msg\"] = str(e)\n    except AssertionError as e:\n        res[\"msg\"] = str(e) or \"คำตอบยังไม่ถูกต้อง\"\n    except (Exception, QuestTimeout) as e:\n        res[\"msg\"] = \"ตรวจคำตอบไม่ผ่าน: \" + fmt_error(e, \"<check>\")\n    finally:\n        sys.settrace(old_trace)\n    return json.dumps(res, ensure_ascii=False)\n";
+</script>
+<script>
+/* Pythonia sound: tiny chiptune synth on Web Audio. No audio files. */
+const Snd = (function () {
+  let ctx = null, master = null, musicBus = null, timer = null, step = 0, nextT = 0;
+  const flags = { sfx: true, music: true };
+  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+  function init() {
+    if (ctx) return true;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ctx = new AC();
+      master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination);
+      musicBus = ctx.createGain(); musicBus.gain.value = 0.16; musicBus.connect(master);
+      return true;
+    } catch (e) { ctx = null; return false; }
+  }
+  function unlock() {
+    if (!init()) return;
+    try { if (ctx.state === "suspended") ctx.resume(); } catch (e) { /* ignore */ }
+    if (flags.music) startMusic();
+  }
+
+  function tone(freq, t, dur, type, vol, dest, to) {
+    if (!ctx) return;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || "square";
+    o.frequency.setValueAtTime(freq, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest || master);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noise(t, dur, vol) {
+    if (!ctx) return;
+    const n = Math.floor(ctx.sampleRate * dur), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = ctx.createBufferSource(), g = ctx.createGain();
+    s.buffer = buf; g.gain.value = vol; s.connect(g); g.connect(master); s.start(t);
+  }
+  function seq(notes, gap, type, vol) {
+    if (!flags.sfx || !ctx) return;
+    const t0 = ctx.currentTime + 0.02;
+    notes.forEach((m, i) => { if (m) tone(hz(m), t0 + i * gap, gap * 1.8, type, vol); });
+  }
+
+  const sfx = {
+    click() { if (flags.sfx && ctx) tone(880, ctx.currentTime, 0.06, "square", 0.08); },
+    start() { seq([60, 64, 67, 72, 76], 0.09, "square", 0.12); },
+    run() { seq([67, 72], 0.07, "triangle", 0.16); },
+    hint() { seq([84, 88], 0.1, "sine", 0.14); },
+    hit() { // wrong answer: thud + falling tone
+      if (!flags.sfx || !ctx) return;
+      const t = ctx.currentTime + 0.01;
+      noise(t, 0.18, 0.25); tone(200, t, 0.3, "sawtooth", 0.16, master, 60);
+    },
+    win() { // monster defeated: slash + fanfare
+      if (!flags.sfx || !ctx) return;
+      const t = ctx.currentTime + 0.01;
+      noise(t, 0.1, 0.2); tone(1200, t, 0.12, "sawtooth", 0.1, master, 300);
+      [67, 72, 76, 79, 84].forEach((m, i) => tone(hz(m), t + 0.15 + i * 0.1, 0.28, "square", 0.13));
+      tone(hz(88), t + 0.7, 0.6, "square", 0.13); tone(hz(79), t + 0.7, 0.6, "triangle", 0.12);
+    },
+    swoosh() {
+      if (!flags.sfx || !ctx) return;
+      const t = ctx.currentTime + 0.01;
+      noise(t, 0.16, 0.14); tone(300, t, 0.18, "sawtooth", 0.08, master, 1400);
+    },
+    cast() { seq([72, 76, 79, 84, 88], 0.05, "sine", 0.14); },
+    arrow() {
+      if (!flags.sfx || !ctx) return;
+      const t = ctx.currentTime + 0.01; noise(t, 0.1, 0.1); tone(900, t, 0.22, "triangle", 0.09, master, 2200);
+    },
+    coin() { seq([83, 88], 0.07, "square", 0.1); },
+    select() { seq([72, 79], 0.06, "square", 0.09); },
+    levelup() { seq([60, 64, 67, 72, 67, 72, 76, 79, 84], 0.09, "square", 0.13); },
+    faint() { seq([67, 64, 62, 59, 55, 48], 0.17, "triangle", 0.2); },
+    victory() { seq([60, 60, 60, 64, 67, 72, 71, 67, 72, 76, 79, 84, 84, 84, 88], 0.14, "square", 0.13); },
+  };
+
+  /* --- background loop: A minor adventure, 8 bars x 4 steps --- */
+  const MEL = [69, 72, 76, 72, 67, 71, 74, 71, 65, 69, 72, 69, 64, 68, 71, 68,
+    76, 72, 69, 72, 74, 71, 67, 71, 72, 69, 65, 69, 71, 68, 64, 0];
+  const BASS = [45, 43, 41, 40, 45, 43, 41, 40];
+  const STEP = 0.24;
+
+  function schedule() {
+    if (!ctx || !flags.music) return;
+    while (nextT < ctx.currentTime + 0.4) {
+      const i = step % 32, bar = Math.floor(i / 4);
+      if (MEL[i]) tone(hz(MEL[i]), nextT, STEP * 1.6, "triangle", 0.5, musicBus);
+      if (i % 4 === 0) tone(hz(BASS[bar]), nextT, STEP * 3.2, "square", 0.25, musicBus);
+      if (i % 4 === 2) tone(hz(BASS[bar] + 12), nextT, STEP * 0.8, "square", 0.1, musicBus);
+      step++; nextT += STEP;
+    }
+  }
+  function startMusic() {
+    if (!init() || timer) return;
+    nextT = ctx.currentTime + 0.1;
+    timer = setInterval(schedule, 120);
+    schedule();
+  }
+  function stopMusic() { if (timer) { clearInterval(timer); timer = null; } }
+
+  return {
+    flags, unlock,
+    play(name) { if (!ctx) return; try { if (sfx[name]) sfx[name](); } catch (e) { /* ignore */ } },
+    setMusic(on) { flags.music = on; if (on) { if (ctx) startMusic(); } else stopMusic(); },
+    setSfx(on) { flags.sfx = on; },
+  };
+})();
+</script>
+<script>
+/* Pythonia visual effects: pixel particles, screen flash, screen shake. */
+const FX = (function () {
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let cv = null, ctx = null, parts = [], raf = 0, last = 0, ambientOn = false, ambT = 0;
+  const EMBER = ["#f08a3c", "#f2c14e", "#ffd98a", "#e0524a"];
+
+  function ensure() {
+    if (cv) return true;
+    try {
+      cv = document.createElement("canvas");
+      cv.id = "fx"; cv.setAttribute("aria-hidden", "true");
+      document.body.appendChild(cv);
+      ctx = cv.getContext("2d");
+      resize(); window.addEventListener("resize", resize);
+      return !!ctx;
+    } catch (e) { cv = null; return false; }
+  }
+  function resize() { if (!cv) return; cv.width = window.innerWidth; cv.height = window.innerHeight; }
+
+  function emit(p) {
+    if (reduce || !ensure()) return;
+    parts.push(Object.assign({ x: 0, y: 0, vx: 0, vy: 0, g: 0, life: 1, max: 1, s: 4, c: "#fff", fade: true }, p, { max: p.life || 1 }));
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+  }
+  function frame(t) {
+    const dt = Math.min((t - last) / 1000, 0.05); last = t;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    if (ambientOn && parts.length < 60) {
+      ambT += dt;
+      if (ambT > 0.18) {
+        ambT = 0;
+        parts.push({ x: Math.random() * cv.width, y: cv.height + 6, vx: (Math.random() - 0.5) * 18, vy: -(25 + Math.random() * 45), g: 0,
+          life: 6, max: 6, s: Math.random() < 0.3 ? 3 : 2, c: EMBER[(Math.random() * EMBER.length) | 0], fade: true, sway: Math.random() * 6 });
+      }
+    }
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.life -= dt;
+      if (p.life <= 0) { parts.splice(i, 1); continue; }
+      p.vy += p.g * dt;
+      p.x += p.vx * dt + (p.sway ? Math.sin(p.life * 2 + p.sway) * 0.3 : 0);
+      p.y += p.vy * dt;
+      const a = p.fade ? Math.min(1, p.life / (p.max * 0.5)) : 1;
+      ctx.globalAlpha = Math.max(0, a);
+      ctx.fillStyle = p.c; ctx.strokeStyle = p.c;
+      if (p.ring) {
+        p.r += p.vr * dt; ctx.lineWidth = 4;
+        ctx.strokeRect(Math.round(p.x - p.r), Math.round(p.y - p.r), Math.round(p.r * 2), Math.round(p.r * 2));
+      } else {
+        const s = p.shrink ? Math.max(1, p.s * (p.life / p.max)) : p.s;
+        ctx.fillRect(Math.round(p.x), Math.round(p.y), Math.round(s), Math.round(p.w ? p.w : s));
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (parts.length || ambientOn) raf = requestAnimationFrame(frame);
+    else { raf = 0; ctx.clearRect(0, 0, cv.width, cv.height); }
+  }
+
+  function center(el) {
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
+  }
+  function burst(x, y, n, colors, o) {
+    o = o || {};
+    for (let i = 0; i < n; i++) {
+      const a = o.up ? -Math.PI / 2 + (Math.random() - 0.5) * 1.6 : Math.random() * Math.PI * 2;
+      const sp = (o.speed || 200) * (0.35 + Math.random() * 0.8);
+      emit({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: o.g == null ? 420 : o.g, life: (o.life || 0.8) * (0.6 + Math.random() * 0.6),
+        s: (o.size || 5) * (0.6 + Math.random()), c: colors[(Math.random() * colors.length) | 0], shrink: true });
+    }
+  }
+  function ring(x, y, color, vr) { emit({ x, y, ring: true, r: 6, vr: vr || 260, life: 0.55, c: color }); }
+
+  const api = {
+    ambient(on) {
+      ambientOn = !!on && !reduce;
+      if (ambientOn && ensure() && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    },
+    flash(color, ms) {
+      if (reduce) return;
+      let f = document.getElementById("flash");
+      if (!f) { f = document.createElement("div"); f.id = "flash"; f.setAttribute("aria-hidden", "true"); document.body.appendChild(f); }
+      f.style.background = color; f.style.animationDuration = (ms || 450) + "ms";
+      f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
+    },
+    shake(el, ms) {
+      if (reduce || !el) return;
+      el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
+      setTimeout(() => el.classList.remove("shake"), ms || 450);
+    },
+    death(el, colors) {
+      if (!el) return; const c = center(el);
+      burst(c.x, c.y, 46, colors || EMBER, { speed: 260, g: 380, life: 0.9, size: 7 });
+      burst(c.x, c.y, 16, ["#ffffff", "#ffd98a"], { speed: 340, g: 200, life: 0.5, size: 4 });
+      ring(c.x, c.y, "#ffd98a", 320);
+    },
+    hurt(el) { if (!el) return; const c = center(el); burst(c.x, c.y, 22, ["#e0524a", "#ff8a80", "#8f2f2c"], { speed: 180, g: 500, life: 0.6, size: 5 }); },
+    coins(el) { if (!el) return; const c = center(el); burst(c.x, c.y, 16, ["#f2c14e", "#ffd98a", "#b88a1c"], { speed: 220, g: 600, life: 0.9, size: 6, up: true }); },
+    click(x, y, color) { burst(x, y, 7, [color || "#f08a3c", "#ffd98a"], { speed: 120, g: 300, life: 0.4, size: 4 }); },
+    levelUp(el) {
+      api.flash("#f2c14e", 700);
+      const c = el ? center(el) : { x: innerWidth / 2, y: 80 };
+      ring(c.x, c.y, "#f2c14e", 420); setTimeout(() => ring(c.x, c.y, "#ffffff", 300), 150);
+      for (let i = 0; i < 70; i++) {
+        emit({ x: Math.random() * innerWidth, y: innerHeight + 10, vx: (Math.random() - 0.5) * 40, vy: -(140 + Math.random() * 260), g: -20,
+          life: 1.6 + Math.random() * 0.8, s: 3 + Math.random() * 4, c: ["#f2c14e", "#ffd98a", "#ffffff"][(Math.random() * 3) | 0], shrink: true });
+      }
+    },
+    fireworks(ms) {
+      if (reduce) return;
+      const cols = [["#f08a3c", "#ffd98a"], ["#6fbf73", "#c8ffd0"], ["#7fc6ff", "#ffffff"], ["#e0524a", "#ffb3ad"], ["#f2c14e", "#ffffff"]];
+      const n = Math.floor((ms || 3500) / 380);
+      for (let i = 0; i < n; i++) {
+        setTimeout(() => {
+          const x = innerWidth * (0.15 + Math.random() * 0.7), y = innerHeight * (0.15 + Math.random() * 0.4);
+          burst(x, y, 40, cols[i % cols.length], { speed: 260, g: 260, life: 1.1, size: 5 }); ring(x, y, cols[i % cols.length][0], 200);
+        }, i * 380);
+      }
+      for (let i = 0; i < 90; i++) {
+        setTimeout(() => emit({ x: Math.random() * innerWidth, y: -10, vx: (Math.random() - 0.5) * 60, vy: 60 + Math.random() * 120, g: 40, life: 3.5,
+          s: 5, w: 9, c: ["#f2c14e", "#e0524a", "#6fbf73", "#7fc6ff", "#f08a3c"][(Math.random() * 5) | 0], fade: true }), Math.random() * (ms || 3500));
+      }
+    },
+    bolt(fromEl, toEl, colors, arrow) {
+      if (reduce || !fromEl || !toEl) return;
+      const a = center(fromEl), b = center(toEl), steps = 14;
+      for (let i = 0; i <= steps; i++) {
+        setTimeout(() => {
+          const k = i / steps, x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * (arrow ? 6 : 26);
+          if (arrow) emit({ x, y, vx: 0, vy: 0, life: 0.22, s: 18, w: 3, c: colors[i % colors.length], shrink: false });
+          else {
+            emit({ x, y, vx: (Math.random() - 0.5) * 40, vy: (Math.random() - 0.5) * 40, life: 0.35, s: 9, c: colors[i % colors.length], shrink: true });
+            emit({ x: x + 6, y: y + 6, vx: 0, vy: 30, life: 0.3, s: 4, c: "#ffffff", shrink: true });
+          }
+        }, i * 24);
+      }
+    },
+    center,
+  };
+  return api;
+})();
+</script>
+<script>
+/* Pixel sprites. Each sprite lists the LEFT half (8 columns); it is mirrored when drawn.
+   Letters: o outline, b body, l light, d dark, w white, k ink, r red, y yellow,
+            e eye-white, p pupil, s skin, h hair, c cloth. '.' = transparent. */
+const SPRITES = {
+  hero: [
+    "....oooo",
+    "...ohhhh",
+    "..ohhhhh",
+    "..ohhhhh",
+    "..osssss",
+    "..ospsss",
+    "..osssss",
+    "...occcc",
+    "..occcyc",
+    ".osccccc",
+    ".osccdcc",
+    "..occddd",
+    "..odd.dd",
+    "..ooo.oo",
+  ],
+  slime: [
+    "........",
+    "......oo",
+    "....oobb",
+    "...obbll",
+    "..obbblb",
+    "..obbbbb",
+    ".obeppbb",
+    ".obeppbb",
+    ".obbbbbb",
+    ".obbbbdd",
+    ".obbddbb",
+    ".oooooo.",
+  ],
+  bat: [
+    "........",
+    "....o..o",
+    "o...ooob",
+    "oo.obbbb",
+    "obobbbbb",
+    "obbbbrrb",
+    "oobbbbbb",
+    ".oobbwbb",
+    "..obbbbb",
+    "...obdbd",
+    "....obb.",
+    ".....oo.",
+  ],
+  skull: [
+    "........",
+    "...ooooo",
+    "..obbbbb",
+    ".obbbbbb",
+    ".obbbbbb",
+    ".obkkbbb",
+    ".obkkbbb",
+    ".obbbbbk",
+    "..obbbbb",
+    "..obobob",
+    "..odbdbd",
+    "...ooooo",
+  ],
+  ghost: [
+    "........",
+    "...ooooo",
+    "..obbbbb",
+    ".obllbbb",
+    ".obbbbbb",
+    ".obkkbbb",
+    ".obkkbbb",
+    ".obbbbkk",
+    ".obbbbbd",
+    ".obbbbdd",
+    ".obobodd",
+    "..o.o.o.",
+  ],
+  golem: [
+    "........",
+    "..oooooo",
+    "..obbbbb",
+    "..obyyyb",
+    "oooobbbb",
+    "obbbbbbb",
+    "obbddbbb",
+    "obbbbbbb",
+    "oooobbbb",
+    "..obbobb",
+    "..obbobb",
+    "..oooooo",
+  ],
+  knight: [
+    "....oooo",
+    "...obbbb",
+    "..obbllb",
+    "..obbbbb",
+    "..okkkkk",
+    "..obbbbb",
+    ".oobbbbb",
+    "obbbbbbb",
+    "obbddddd",
+    ".obbbbbb",
+    ".obbobbb",
+    "..oooo..",
+  ],
+  imp: [
+    "o.......",
+    "oro.oooo",
+    ".orobbbb",
+    "..obbbbb",
+    "..obyybb",
+    "..obbbbb",
+    "..obwbwb",
+    "...obbbb",
+    "..oobbbb",
+    ".oobddbb",
+    ".oo.oo..",
+    "........",
+  ],
+  bug: [
+    "..o.....",
+    "...o....",
+    "....oooo",
+    "...obbbb",
+    "..obllbb",
+    "..obbbbb",
+    ".ooobddb",
+    "obbbbbbb",
+    "obdbbdbb",
+    "ooobbbbb",
+    "o.oobbbb",
+    "o..o.o.o",
+  ],
+  dragon: [
+    "o.....oo",
+    "oo...obb",
+    "obo.obbb",
+    "obboobll",
+    ".obbbbbb",
+    "..obyrbb",
+    "..obbbbb",
+    "..obbkkb",
+    ".obbbbbb",
+    ".obwbwbw",
+    "..oooooo",
+    "........",
+  ],
+};
+
+const PALETTES = {
+  base: { o: "#14111f", w: "#f4ecd6", k: "#1c1830", r: "#e0524a", y: "#f2c14e", e: "#f4ecd6", p: "#14111f" },
+  slime: { b: "#5fbf6a", l: "#9be39f", d: "#3b8a4a" },
+  bat: { b: "#7a5ea8", l: "#a98bd6", d: "#4d3a78" },
+  skull: { b: "#e3dac0", l: "#f4ecd6", d: "#a79e83" },
+  ghost: { b: "#cfe3f5", l: "#ffffff", d: "#8fb0d0" },
+  golem: { b: "#8b8f9c", l: "#b6bac6", d: "#5d6070" },
+  knight: { b: "#b9c0cf", l: "#e1e6f0", d: "#7b8497" },
+  imp: { b: "#d4553f", l: "#f08a6a", d: "#922f24" },
+  bug: { b: "#3f9a8b", l: "#78d1c0", d: "#25665c" },
+  dragon: { b: "#8e2f3d", l: "#c95867", d: "#5a1823" },
+  knightHero: { s: "#f0c39b", h: "#6b4a32", c: "#c8453f", d: "#8f2f2c" },
+  mageHero: { s: "#f0c39b", h: "#3f3a8f", c: "#5a62d6", d: "#3b3f95" },
+  rangerHero: { s: "#f0c39b", h: "#8a6a3a", c: "#4f9d62", d: "#336b43" },
+};
+
+function drawSprite(canvas, name, paletteName, scale) {
+  const rows = SPRITES[name];
+  const pal = Object.assign({}, PALETTES.base, PALETTES[paletteName] || {});
+  const w = 16, h = rows.length;
+  canvas.width = w * scale;
+  canvas.height = h * scale;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (let y = 0; y < h; y++) {
+    const half = rows[y].padEnd(8, ".");
+    for (let x = 0; x < 16; x++) {
+      const ch = x < 8 ? half[x] : half[15 - x];
+      if (ch === "." || !pal[ch]) continue;
+      ctx.fillStyle = pal[ch];
+      ctx.fillRect(x * scale, y * scale, scale, scale);
+    }
+  }
+}
+</script>
+<script>
+/* Pythonia game logic. Data (REALMS, QUESTS, HARNESS) comes from levels.js. */
+(function () {
+  "use strict";
+
+  const PYO = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
+  const STORE_KEY = "pythonia-saves-v2", OLD_KEY = "pythonia-save-v1", MAX_SAVES = 5;
+  const TITLES = ["ผู้ฝึกหัด", "เด็กฝึกงานกิลด์", "นักผจญภัยหน้าใหม่", "นักดาบโค้ด", "ผู้ร่ายเวทฟังก์ชัน", "อัศวินวัตถุ",
+    "จอมเวทไพทอนิก", "นักล่าบั๊ก", "ผู้พิทักษ์ปราสาท", "ปรมาจารย์โค้ด", "จอมยุทธ์ไพทอน", "ตำนานแห่งไพทอเนีย"];
+  const CLASSES = {
+    knight: { label: "อัศวิน", note: "สู้ตรง ๆ", pal: "knightHero", maxHp: 130, loss: 7, xp: 1, first: 1, solAfter: 3, solMult: 0.4,
+      flash: "#ffffff", fx: ["#ffffff", "#ffd98a"], perks: ["HP สูงสุด 130", "ตอบผิดเสียแค่ 7 HP"] },
+    mage: { label: "จอมเวท", note: "ใช้สมอง", pal: "mageHero", maxHp: 100, loss: 10, xp: 1.15, first: 1, solAfter: 2, solMult: 0.55, sfx: "cast",
+      flash: "#b9a2ff", fx: ["#b9a2ff", "#7fc6ff", "#ffffff"], perks: ["ได้ XP +15% ทุกด่าน", "เฉลยปลดล็อกเร็ว (พลาด 2 ครั้ง) และเสีย XP น้อยกว่า"] },
+    ranger: { label: "นักล่า", note: "แม่นยำ", pal: "rangerHero", maxHp: 100, loss: 10, xp: 1, first: 1.3, solAfter: 3, solMult: 0.4, sfx: "arrow",
+      flash: "#c8ffd0", fx: ["#6fbf73", "#c8ffd0", "#ffffff"], perks: ["ชนะโดยไม่พลาดเลย ได้ XP +30% และทองคู่"] },
+  };
+  const cd = () => CLASSES[S.cls] || CLASSES.knight;
+  const maxHp = () => cd().maxHp;
+  const lowHp = () => S.hp <= maxHp() * 0.3;
+
+
+  const $ = (s, r) => (r || document).querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  /* ---------------- state & save slots (max 5) ---------------- */
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  function fresh() {
+    return { v: 1, id: uid(), t: 0, name: "", cls: "knight", xp: 0, hp: 100, gold: 0, done: {}, fails: {}, drafts: {}, sol: {}, view: "map", open: 0, quest: 1 };
+  }
+  let S = fresh();
+  let store = { v: 2, slots: [], cfg: { sfx: true, music: true } };
+  let screen = "title"; // title | intro | game
+  let memOnly = false;
+  let ui = { hint: false, solAsk: false, solShown: false, busy: false, result: null, console: null, pyStatus: "idle", del: null, tab: "lesson" };
+
+  function readStore() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) { const d = JSON.parse(raw); if (d && d.v === 2 && Array.isArray(d.slots)) return d; }
+      const old = localStorage.getItem(OLD_KEY); // progress from the first version becomes save #1
+      if (old) {
+        const o = JSON.parse(old);
+        if (o && o.v === 1 && o.name) { o.id = uid(); o.t = Date.now(); if (o.view === "intro") o.view = "map"; return { v: 2, slots: [o], cfg: { sfx: o.sfx !== false, music: o.music !== false } }; }
+      }
+    } catch (e) { memOnly = true; }
+    return null;
+  }
+  function persist() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { memOnly = true; }
+  }
+  function save() { if (screen !== "game") return; S.t = Date.now(); persist(); }
+
+  /* ---------------- progression ---------------- */
+  const cum = (l) => 30 * l * (l - 1);
+  function levelOf(xp) { let l = 1; while (xp >= cum(l + 1)) l++; return l; }
+  const titleOf = (l) => TITLES[Math.min(l, TITLES.length) - 1];
+  const questXP = (q) => (q.id === QUESTS.length ? 600 : 50 + 12 * q.realm);
+  const qById = (id) => QUESTS.find((q) => q.id === id);
+  const isDone = (id) => !!S.done[id];
+  const unlocked = (id) => id === 1 || isDone(id - 1);
+  const nextQuest = () => QUESTS.find((q) => !isDone(q.id)) || null;
+  const realmQuests = (r) => QUESTS.filter((q) => q.realm === r);
+
+  /* ---------------- tiny markdown ---------------- */
+  function inline(s) {
+    return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  }
+  function md(text) {
+    const lines = text.split("\n");
+    let out = "", i = 0;
+    while (i < lines.length) {
+      const ln = lines[i];
+      if (ln.startsWith("```")) {
+        const buf = []; i++;
+        while (i < lines.length && !lines[i].startsWith("```")) buf.push(lines[i++]);
+        i++;
+        out += "<pre><code>" + esc(buf.join("\n")) + "</code></pre>";
+      } else if (ln.startsWith("|")) {
+        const rows = [];
+        while (i < lines.length && lines[i].startsWith("|")) rows.push(lines[i++]);
+        const cells = (r) => r.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+        const head = cells(rows[0]);
+        const body = rows.slice(2).map(cells);
+        out += '<div class="tbl"><table><thead><tr>' + head.map((h) => "<th>" + inline(h) + "</th>").join("") + "</tr></thead><tbody>" +
+          body.map((r) => "<tr>" + r.map((c) => "<td>" + inline(c) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
+      } else if (/^- /.test(ln)) {
+        const items = [];
+        while (i < lines.length && /^- /.test(lines[i])) items.push(lines[i++].slice(2));
+        out += "<ul>" + items.map((t) => "<li>" + inline(t) + "</li>").join("") + "</ul>";
+      } else if (ln.trim() === "") {
+        i++;
+      } else {
+        const buf = [];
+        while (i < lines.length && lines[i].trim() !== "" && !lines[i].startsWith("```") && !lines[i].startsWith("|") && !/^- /.test(lines[i])) buf.push(lines[i++]);
+        out += "<p>" + inline(buf.join(" ")) + "</p>";
+      }
+    }
+    return out;
+  }
+
+  /* ---------------- syntax highlight ---------------- */
+  const KW = "and|as|assert|async|await|break|class|continue|def|del|elif|else|except|finally|for|from|if|import|in|is|lambda|not|or|pass|raise|return|try|while|with|yield|None|True|False";
+  const BI = "print|input|range|len|int|str|float|list|dict|set|tuple|sum|min|max|sorted|super|isinstance|enumerate|zip|open|type|abs";
+  const TOKEN = new RegExp("(#[^\\n]*)|(\"\"\"[\\s\\S]*?\"\"\"|'''[\\s\\S]*?'''|[fFrRbB]?\"(?:\\\\.|[^\"\\\\\\n])*\"|[fFrRbB]?'(?:\\\\.|[^'\\\\\\n])*')|\\b(" + KW + ")\\b|\\b(\\d+(?:\\.\\d+)?)\\b|\\b(" + BI + ")(?=\\()", "g");
+  function highlight(src) {
+    let out = "", last = 0, m;
+    TOKEN.lastIndex = 0;
+    while ((m = TOKEN.exec(src))) {
+      out += esc(src.slice(last, m.index));
+      const cls = m[1] ? "tk-c" : m[2] ? "tk-s" : m[3] ? "tk-k" : m[4] ? "tk-n" : "tk-f";
+      out += '<span class="' + cls + '">' + esc(m[0]) + "</span>";
+      last = m.index + m[0].length;
+      if (m[0].length === 0) TOKEN.lastIndex++;
+    }
+    return out + esc(src.slice(last));
+  }
+
+  /* ---------------- Python runtime ---------------- */
+  let pyPromise = null;
+  function loadScript(src) {
+    return new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = src; s.onload = res; s.onerror = () => rej(new Error("โหลดสคริปต์ไม่สำเร็จ: " + src));
+      document.head.appendChild(s);
+    });
+  }
+  function setPyStatus(st) {
+    ui.pyStatus = st;
+    paintAllPy();
+  }
+  function paintAllPy() {
+    const map = { idle: ["pill", "Python: รอเริ่ม"], loading: ["pill", "Python: กำลังโหลด (ครั้งแรกใช้เวลาสักพัก)"], ready: ["pill ok", "Python: พร้อมแล้ว"], error: ["pill err", "Python: โหลดไม่สำเร็จ"] };
+    const [c, t] = map[ui.pyStatus];
+    document.querySelectorAll(".pystatus").forEach((el) => { el.className = c + " pystatus"; el.textContent = t; });
+  }
+  function ensurePy() {
+    if (!pyPromise) {
+      setPyStatus("loading");
+      pyPromise = (async () => {
+        if (!window.loadPyodide) await loadScript(PYO + "pyodide.js");
+        const py = await window.loadPyodide({ indexURL: PYO });
+        py.runPython(HARNESS);
+        const play = py.globals.get("play");
+        setPyStatus("ready");
+        return { py, play };
+      })();
+      pyPromise.catch(() => { pyPromise = null; setPyStatus("error"); });
+    }
+    return pyPromise;
+  }
+
+  /* ---------------- views ---------------- */
+  const toTop = () => { const m = document.querySelector("#app > main"); if (m) m.scrollTop = 0; };
+  const app = $("#app");
+
+  function header() {
+    const l = levelOf(S.xp), lo = cum(l), hi = cum(l + 1);
+    const xpPct = Math.round(((S.xp - lo) / (hi - lo)) * 100);
+    return '<header class="bar">' +
+      '<button class="logo" data-act="map" aria-label="กลับแผนที่">PYTHONIA</button>' +
+      '<div class="chip"><canvas id="heroCv" width="48" height="42" aria-hidden="true"></canvas><div><b>' + esc(S.name) + "</b><small>Lv " + l + " · " + titleOf(l) + " · " + cd().label + "</small></div></div>" +
+      '<div class="meters">' +
+      '<div class="meter"><label><span>HP</span><span id="hpTxt">' + S.hp + "/" + maxHp() + '</span></label><div class="track hp' + (lowHp() ? " low" : "") + '"><i id="hpBar" style="width:' + Math.round(S.hp / maxHp() * 100) + '%"></i></div></div>' +
+      '<div class="meter"><label><span>XP</span><span>' + S.xp + "/" + hi + '</span></label><div class="track xp"><i style="width:' + xpPct + '%"></i></div></div>' +
+      "</div>" +
+      '<div class="gold" aria-label="เหรียญทอง">' + S.gold + "</div>" +
+      '<span class="pill pystatus"></span>' +
+      '<span class="hbtns"><span class="sndbtns"><button class="btn sm tog" data-act="music" aria-pressed="' + store.cfg.music + '">เพลง</button><button class="btn sm tog" data-act="sfx" aria-pressed="' + store.cfg.sfx + '">เอฟเฟกต์</button></span>' +
+      '<button class="btn sm" data-act="map">แผนที่</button>' +
+      '<button class="btn sm" data-act="title">เมนูหลัก</button></span>' +
+      "</header>";
+  }
+
+  function paintHero(canvasId, scale) {
+    const cv = document.getElementById(canvasId);
+    if (cv) drawSprite(cv, "hero", CLASSES[S.cls].pal, scale);
+  }
+
+  function renderIntro() {
+    app.innerHTML = '<main class="intro">' +
+      "<h1>PYTHONIA</h1>" +
+      '<p class="lead">อาณาจักรไพทอเนียถูก <em>ราชามังกรโค้ดทมิฬ</em> สาปไว้ ทุกคาถาในแผ่นดินพังเพราะบั๊ก มีเพียงผู้ที่เขียน Python ได้เท่านั้นที่ร่ายเวทแก้คำสาปได้ ผ่านเก้าดินแดน 35 ด่าน จากคาถาแรกอย่าง <code>print()</code> จนถึงระบบคลังไอเทมระดับมืออาชีพ ทุกโค้ดที่คุณเขียนรันจริงในหน้านี้</p>' +
+      '<div class="field"><span>ชื่อฮีโร่</span><input id="nameIn" type="text" maxlength="20" placeholder="เช่น Aria" value="' + esc(S.name) + '" autocomplete="off"></div>' +
+      '<div class="field"><span>เลือกอาชีพ (มีผลต่อการเล่นจริง)</span><div class="classes">' +
+      Object.keys(CLASSES).map((k) => '<button class="cls" data-cls="' + k + '" aria-pressed="' + (S.cls === k) + '"><canvas id="cv-' + k + '" aria-hidden="true"></canvas><b>' + CLASSES[k].label + "</b><small>" + CLASSES[k].note + '</small><span class="perks">' + CLASSES[k].perks.map((p) => "<i>" + p + "</i>").join("") + "</span></button>").join("") +
+      "</div></div>" +
+      '<div class="row"><button class="btn go" id="startBtn" data-act="start">เริ่มผจญภัย</button><button class="btn ghost" data-act="title">กลับเมนูหลัก</button></div>' +
+      "</main>";
+    Object.keys(CLASSES).forEach((k) => drawSprite($("#cv-" + k), "hero", CLASSES[k].pal, 4));
+  }
+
+  function renderMap() {
+    const nq = nextQuest();
+    const total = QUESTS.length, doneN = Object.keys(S.done).length;
+    let html = header() + '<main class="map">';
+    html += '<section class="resume"><div>' +
+      (nq ? "<h2>ด่านถัดไป: " + esc(nq.title) + "</h2><p>" + esc(REALMS[nq.realm].name) + " · ด่าน " + nq.id + " จาก " + total + " · ผ่านแล้ว " + doneN + "</p>"
+        : "<h2>คุณพิชิตไพทอเนียครบทุกด่านแล้ว</h2><p>ย้อนกลับไปเล่นด่านไหนซ้ำก็ได้ เพื่อทบทวนหรือลองเขียนให้ดีกว่าเดิม</p>") +
+      "</div>" + (nq ? '<button class="btn go" data-quest="' + nq.id + '">ไปต่อ</button>' : "") + "</section>";
+    html += '<ol class="realms">';
+    REALMS.forEach((r, ri) => {
+      const qs = realmQuests(ri);
+      const cleared = qs.every((q) => isDone(q.id));
+      const open = unlocked(qs[0].id);
+      const current = open && !cleared;
+      const doneCount = qs.filter((q) => isDone(q.id)).length;
+      const cls = cleared ? "cleared" : current ? "current" : "locked";
+      html += '<li class="realm ' + cls + '">' +
+        '<button class="realm-head" data-realm="' + ri + '"' + (open ? "" : " disabled") + ' aria-expanded="' + (S.open === ri && open) + '">' +
+        '<span class="badge"><b>' + (ri + 1) + '</b><canvas id="rcv-' + ri + '" aria-hidden="true"></canvas></span>' +
+        "<span><h3>" + esc(r.name) + "</h3><p>" + esc(r.sub) + '</p><span class="pips">' + qs.map((q) => '<i class="' + (isDone(q.id) ? "on" : "") + '"></i>').join("") + "</span></span>" +
+        '<span class="count">' + (open ? doneCount + "/" + qs.length : "ล็อก") + "</span></button>";
+      if (S.open === ri && open) {
+        html += '<ul class="quests">' + qs.map((q) => {
+          const ok = unlocked(q.id), d = isDone(q.id);
+          const st = d ? '<span class="st win">ชนะแล้ว</span>' : ok ? '<span class="st next">สู้เลย</span>' : '<span class="st">ล็อก</span>';
+          return '<li><button class="qrow" data-quest="' + q.id + '"' + (ok ? "" : " disabled") + '><span class="n">' + q.id + "</span><span>" + esc(q.title) + "<small>" + esc(q.monster) + "</small></span>" + st + "</button></li>";
+        }).join("") + "</ul>";
+      }
+      html += "</li>";
+    });
+    html += "</ol></main>";
+    app.innerHTML = html;
+    paintHero("heroCv", 3);
+    REALMS.forEach((r, ri) => drawSprite($("#rcv-" + ri), r.sprite, r.sprite, 4));
+  }
+
+  function renderQuest() {
+    const q = qById(S.quest), r = REALMS[q.realm];
+    const draft = S.drafts[q.id] != null ? S.drafts[q.id] : q.starter;
+    const done = isDone(q.id);
+    const fails = S.fails[q.id] || 0;
+    const canSol = done || fails >= cd().solAfter;
+    app.innerHTML = header() + '<main class="quest" data-tab="' + ui.tab + '">' +
+      '<div class="tabs" role="tablist"><button role="tab" data-tab="lesson" aria-selected="' + (ui.tab === "lesson") + '">ตำราเวท</button><button role="tab" data-tab="arena" aria-selected="' + (ui.tab === "arena") + '">สนามรบและโค้ด</button></div>' +
+      '<section class="scroll" aria-label="ตำราเวท">' +
+      '<div class="crumb"><span>ดินแดนที่ ' + (q.realm + 1) + " · " + esc(r.name) + "</span><span>ด่าน " + q.id + "/" + QUESTS.length + "</span></div>" +
+      "<h1>" + esc(q.title) + "</h1>" +
+      '<p class="story">' + esc(q.story) + "</p>" +
+      '<div class="lesson">' + md(q.lesson) + "</div>" +
+      '<div class="task"><h2>ภารกิจ</h2>' + md(q.task) + "</div>" +
+      '<button class="btn go only-tabs" data-tab="arena">เริ่มเขียนโค้ด</button>' +
+      '<div class="stepnav"><button class="btn sm" data-go="' + (q.id - 1) + '"' + (q.id > 1 ? "" : " disabled") + '>ด่านก่อนหน้า</button>' +
+      '<button class="btn sm" data-go="' + (q.id + 1) + '"' + (q.id < QUESTS.length && isDone(q.id) ? "" : " disabled") + ">ด่านถัดไป</button></div>" +
+      "</section>" +
+      '<section class="arena" aria-label="สนามรบ">' +
+      '<div class="stage' + (done ? " dead" : "") + '" id="stage"><div class="field" id="field"><canvas class="hero-cv" id="stageHero" aria-hidden="true"></canvas><span class="slash" id="slash"></span><canvas class="mon" id="monCv" aria-hidden="true"></canvas></div>' +
+      '<div class="info"><div class="mname">' + esc(q.monster) + "</div>" +
+      '<div class="mhp" aria-hidden="true"><i></i></div>' +
+      '<div class="reward">' + (done ? "พิชิตแล้ว ได้ " + S.done[q.id].xp + " XP" : "รางวัล " + Math.round(questXP(q) * cd().xp) + " XP" + (cd().first > 1 ? " (ไม่พลาดเลย +30%)" : "") + " · ตอบผิดเสีย " + cd().loss + " HP") + "</div></div></div>" +
+      '<div class="editor"><div class="etool"><span>main.py</span><span class="pill pystatus"></span></div>' +
+      '<div class="ed"><pre class="gut" id="gut"></pre><div class="cwrap"><pre class="hl" id="hl" aria-hidden="true"></pre>' +
+      '<textarea class="ta" id="code" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="เขียนโค้ด Python ที่นี่"></textarea></div></div></div>' +
+      '<div class="actions">' +
+      '<button class="btn" data-act="run" id="runBtn">รันโค้ด</button>' +
+      '<button class="btn go" data-act="attack" id="atkBtn">โจมตี!</button>' +
+      '<button class="btn ghost" data-act="hint">คำใบ้</button>' +
+      '<button class="btn ghost" data-act="reset">คืนโค้ดเริ่มต้น</button>' +
+      '<button class="btn ghost" data-act="sol"' + (canSol ? "" : " disabled title=\"ปลดล็อกเมื่อพลาดครบ " + cd().solAfter + " ครั้ง\"") + ">เฉลย" + (canSol ? "" : " (" + Math.min(fails, cd().solAfter) + "/" + cd().solAfter + ")") + "</button></div>" +
+      '<div id="extras"></div>' +
+      '<div class="console" id="console" aria-live="polite"></div>' +
+      '<div id="verdict"></div>' +
+      "</section></main>";
+    paintHero("heroCv", 3);
+    drawSprite($("#monCv"), r.sprite, r.sprite, 6);
+    drawSprite($("#stageHero"), "hero", CLASSES[S.cls].pal, 6);
+    const ta = $("#code");
+    ta.value = draft;
+    syncEditor();
+    ui.hint = false; ui.solAsk = false; ui.solShown = false;
+    ui.result = null;
+    renderExtras();
+    renderConsole(ui.console && ui.console.qid === q.id ? ui.console : null);
+    typewrite($(".story"), q.story);
+    ensurePy();
+  }
+
+  /* typewriter for the story line (click to skip) */
+  let twTok = 0;
+  const REDUCE = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function typewrite(el, text) {
+    const tok = ++twTok;
+    if (REDUCE || !el) return;
+    el.style.minHeight = el.offsetHeight + "px"; el.textContent = "";
+    el.addEventListener("click", () => { if (twTok === tok) { twTok++; el.textContent = text; } }, { once: true });
+    let i = 0;
+    (function step() {
+      if (twTok !== tok) return;
+      i += 2; el.textContent = text.slice(0, i);
+      if (i < text.length) setTimeout(step, 22); else el.textContent = text;
+    })();
+  }
+
+  function syncEditor() {
+    const ta = $("#code"); if (!ta) return;
+    const v = ta.value;
+    $("#hl").innerHTML = highlight(v) + "\n ";
+    const n = v.split("\n").length;
+    let g = ""; for (let i = 1; i <= n; i++) g += i + "\n";
+    $("#gut").textContent = g;
+    $("#hl").scrollTop = ta.scrollTop; $("#hl").scrollLeft = ta.scrollLeft;
+    $("#gut").scrollTop = ta.scrollTop;
+  }
+
+  function renderExtras() {
+    const q = qById(S.quest), box = $("#extras"); if (!box) return;
+    let h = "";
+    if (ui.hint) h += '<div class="hintbox"><b>คำใบ้:</b> ' + esc(q.hint) + "</div>";
+    if (ui.solAsk) h += '<div class="solbox">ดูเฉลยก่อนผ่านด่านจะได้ XP เพียง ' + Math.round(cd().solMult * 100) + '% ต้องการดูเลยไหม <button class="btn sm" data-act="solok">ดูเฉลย</button> <button class="btn sm ghost" data-act="solno">ยังก่อน</button></div>';
+    if (ui.solShown) h += '<div class="solbox"><b>เฉลยตัวอย่าง</b> (มีหลายวิธีที่ถูก)<pre><code>' + esc(q.solution) + "</code></pre></div>";
+    box.innerHTML = h;
+  }
+
+  function renderConsole(c) {
+    const el = $("#console"), vd = $("#verdict"); if (!el) return;
+    if (!c) { el.innerHTML = '<span class="dim">ผลลัพธ์จะขึ้นที่นี่ กด "รันโค้ด" เพื่อลองเฉย ๆ หรือ "โจมตี!" เพื่อส่งคำตอบ (Ctrl+Enter = รันโค้ด)</span>'; vd.innerHTML = ""; return; }
+    let h = "";
+    if (c.busy) h = '<span class="dim">กำลังร่ายเวท…' + (ui.pyStatus === "loading" ? " ครั้งแรกต้องโหลด Python ประมาณครู่หนึ่ง" : "") + "</span>";
+    else {
+      if (c.out) h += '<span class="lbl">ผลลัพธ์</span>' + esc(c.out);
+      else if (!c.error) h += '<span class="dim">(โค้ดไม่ได้พิมพ์อะไรออกมา)</span>';
+      if (c.error) h += '<span class="lbl">ข้อผิดพลาด</span><span class="err">' + esc(c.error) + "</span>";
+      else if (c.msg) h += '<span class="lbl">ผลตรวจ</span><span class="err">' + esc(c.msg) + "</span>";
+    }
+    el.innerHTML = h;
+    vd.innerHTML = c.verdict || "";
+  }
+
+  function fmtTime(t) {
+    try { return new Date(t).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }); } catch (e) { return ""; }
+  }
+  function renderTitle() {
+    const slots = store.slots, full = slots.length >= MAX_SAVES;
+    const latest = slots.slice().sort((a, b) => (b.t || 0) - (a.t || 0))[0];
+    let rows = "";
+    for (let i = 0; i < MAX_SAVES; i++) {
+      const sl = slots[i];
+      if (!sl) { rows += '<li class="slot empty"><button class="slot-main" data-act="new"><span class="sn">' + (i + 1) + '</span><span><b>ช่องว่าง</b><small>เริ่มเกมใหม่ในช่องนี้</small></span></button></li>'; continue; }
+      const l = levelOf(sl.xp), n = Object.keys(sl.done).length;
+      const nq = QUESTS.find((q) => !sl.done[q.id]);
+      const where = nq ? "ด่านถัดไป: " + nq.title : "พิชิตครบทุกด่านแล้ว";
+      rows += '<li class="slot"><button class="slot-main" data-slot="' + sl.id + '"><span class="sn">' + (i + 1) + '</span><canvas id="sc-' + i + '" aria-hidden="true"></canvas><span class="si"><b>' + esc(sl.name) + "</b><small>Lv " + l + " · " + titleOf(l) + " · " + (CLASSES[sl.cls] || CLASSES.knight).label + "</small><small>ผ่าน " + n + "/" + QUESTS.length + " ด่าน · " + esc(where) + "</small><small>เล่นล่าสุด " + fmtTime(sl.t) + "</small></span></button>" +
+        (ui.del === sl.id ? '<span class="slot-act">ลบถาวร? <button class="btn sm danger" data-delok="' + sl.id + '">ลบ</button><button class="btn sm ghost" data-delno="1">ยกเลิก</button></span>'
+          : '<span class="slot-act"><button class="btn sm ghost" data-del="' + sl.id + '" aria-label="ลบเซฟของ ' + esc(sl.name) + '">ลบ</button></span>') + "</li>";
+    }
+    app.innerHTML = '<main class="title">' +
+      '<h1 class="logo-big" aria-label="PYTHONIA">' + "PYTHONIA".split("").map((c, i) => '<span style="--i:' + i + '">' + c + "</span>").join("") + "</h1>" +
+      '<p class="tag">เกม RPG เรียน Python จากศูนย์ถึงโปร</p>' +
+      '<div class="menu">' +
+      (latest ? '<button class="btn go big" data-slot="' + latest.id + '">ต่อ (Continue) · ' + esc(latest.name) + "</button>" : "") +
+      '<button class="btn big" data-act="new"' + (full ? " disabled" : "") + ">เริ่มใหม่ (New Game)</button>" +
+      (full ? '<p class="full">เซฟเต็ม ' + MAX_SAVES + " ช่องแล้ว ลบเซฟเก่าก่อนจึงจะเริ่มใหม่ได้</p>" : "") +
+      "</div>" +
+      '<section class="saves" aria-label="ช่องเซฟ"><h2>เซฟ ' + slots.length + "/" + MAX_SAVES + "</h2><ul>" + rows + "</ul>" +
+      (memOnly ? '<p class="full">เบราว์เซอร์นี้ไม่อนุญาตให้บันทึกถาวร เซฟจะหายเมื่อปิดหน้า</p>' : "") + "</section>" +
+      '<div class="sndbtns"><button class="btn sm tog" data-act="music" aria-pressed="' + store.cfg.music + '">เพลง</button><button class="btn sm tog" data-act="sfx" aria-pressed="' + store.cfg.sfx + '">เอฟเฟกต์</button></div>' +
+      '<div class="parade" aria-hidden="true">' + REALMS.map((r, i) => '<canvas id="pc-' + i + '" style="--d:' + (-i * 3.2) + 's"></canvas>').join("") + "</div>" +
+      "</main>";
+    slots.forEach((sl, i) => { const cv = $("#sc-" + i); if (cv) drawSprite(cv, "hero", CLASSES[sl.cls].pal, 4); });
+    REALMS.forEach((r, i) => drawSprite($("#pc-" + i), r.sprite, r.sprite, 4));
+  }
+
+  function render() {
+    if (screen === "title") renderTitle();
+    else if (screen === "intro") renderIntro();
+    else if (S.view === "quest") renderQuest(); else renderMap();
+    paintAllPy();
+    FX.ambient(screen !== "game" || S.view !== "quest");
+  }
+
+  /* ---------------- actions ---------------- */
+  function goQuest(id) {
+    const q = qById(id);
+    if (!q || !unlocked(id)) return;
+    S.quest = id; S.view = "quest"; S.open = q.realm; ui.tab = "lesson";
+    ui.console = null;
+    save(); render(); toTop();
+  }
+
+  function modal(html) {
+    const m = $("#modal");
+    m.innerHTML = html ? '<div class="modal" role="dialog" aria-modal="true">' + html + "</div>" : "";
+    const b = m.querySelector("button"); if (b) b.focus();
+  }
+
+  async function execute(mode) {
+    if (ui.busy) return;
+    const q = qById(S.quest), code = $("#code").value;
+    ui.busy = true; Snd.play("run");
+    $("#runBtn").disabled = true; $("#atkBtn").disabled = true;
+    ui.console = { qid: q.id, busy: true };
+    renderConsole(ui.console);
+    let res;
+    try {
+      const { play } = await ensurePy();
+      res = JSON.parse(await play(code, q.check, JSON.stringify(q.inputs || []), mode));
+    } catch (e) {
+      res = { ok: false, out: "", error: "ระบบ Python ทำงานไม่สำเร็จ: " + (e && e.message ? e.message : e) + "\nลองรีเฟรชหน้านี้แล้วเล่นใหม่ ความคืบหน้าถูกบันทึกไว้แล้ว", msg: "", system: true };
+    }
+    ui.busy = false;
+    const btnR = $("#runBtn"), btnA = $("#atkBtn");
+    if (btnR) { btnR.disabled = false; btnA.disabled = false; }
+    if (!$("#console") || S.quest !== q.id) return;
+    const c = { qid: q.id, out: res.out, error: res.error, msg: res.msg, verdict: "" };
+    if (mode === "check" && !res.system) {
+      if (res.ok) c.verdict = winVerdict(q);
+      else c.verdict = loseVerdict(q);
+    }
+    ui.console = c;
+    renderConsole(c);
+    if (mode === "check" && !res.system && !res.ok) afterLose();
+  }
+
+  function winVerdict(q) {
+    const first = !isDone(q.id);
+    let gained = 0, gold = 0, lvUp = false, perfect = false;
+    if (first) {
+      const used = !!S.sol[q.id];
+      perfect = !used && !(S.fails[q.id] > 0);
+      const mult = cd().xp * (perfect ? cd().first : 1) * (used ? cd().solMult : 1);
+      gained = Math.round(questXP(q) * mult);
+      gold = Math.round(gained / 2) * (perfect && cd().first > 1 ? 2 : 1);
+      const before = levelOf(S.xp);
+      S.xp += gained; S.gold += gold;
+      S.done[q.id] = { xp: gained, sol: used };
+      lvUp = levelOf(S.xp) > before;
+    }
+    S.hp = Math.min(maxHp(), S.hp + 15);
+    save();
+    const stage = $("#stage"), mon = $("#monCv"), hero = $("#stageHero");
+    const wasDead = stage.classList.contains("dead");
+    refreshBars();
+    const nxt = qById(q.id + 1);
+    const finished = q.id === QUESTS.length;
+    if (!wasDead) {
+      const d = mon.getBoundingClientRect().left - hero.getBoundingClientRect().right + 12;
+      stage.style.setProperty("--lunge", Math.max(20, d) + "px");
+      const melee = S.cls === "knight", delay = melee ? 330 : 420;
+      if (melee) { stage.classList.add("atk"); Snd.play("swoosh"); }
+      else { stage.classList.add("cast"); Snd.play(cd().sfx); FX.bolt(hero, mon, cd().fx, S.cls === "ranger"); }
+      setTimeout(() => {
+        const sl = $("#slash"); if (melee && sl) { sl.style.left = (mon.offsetLeft + mon.offsetWidth / 2) + "px"; sl.classList.add("go"); }
+        FX.flash(cd().flash, 240); FX.shake($("#app"), 380); FX.death(mon, melee ? null : cd().fx.concat(["#f2c14e"]));
+        stage.classList.add("dead"); Snd.play("win");
+        if (first) {
+          const f = document.createElement("div"); f.className = "float"; f.textContent = "+" + gained + " XP"; stage.appendChild(f);
+          FX.coins(mon); setTimeout(() => Snd.play("coin"), 300);
+        }
+      }, delay);
+      setTimeout(() => { stage.classList.remove("atk"); stage.classList.remove("cast"); }, 800);
+    } else { Snd.play("win"); FX.flash("#ffffff", 200); }
+    if (finished && first) setTimeout(victory, 1500);
+    else if (lvUp) setTimeout(() => levelUp(), 1200);
+    $(".reward").textContent = "พิชิตแล้ว ได้ " + S.done[q.id].xp + " XP";
+    const sb = document.querySelector('[data-act="sol"]'); if (sb) { sb.disabled = false; sb.textContent = "เฉลย"; }
+    return "<div class=\"verdict win\"><span><b>ชนะแล้ว!</b> " + (first ? "ได้ " + gained + " XP และ " + gold + " ทอง" + (perfect && cd().first > 1 ? " (โบนัสนักล่า: ไม่พลาดเลย)" : "") + (cd().xp > 1 ? " (โบนัสจอมเวท +15%)" : "") : "ผ่านด่านนี้ไปแล้ว ไม่ได้ XP เพิ่ม") + "</span>" +
+      (nxt ? '<button class="btn go" data-go="' + nxt.id + '">ด่านถัดไป</button>' : '<button class="btn go" data-act="map">กลับแผนที่</button>') + "</div>";
+  }
+
+  function loseVerdict(q) {
+    S.fails[q.id] = (S.fails[q.id] || 0) + 1;
+    S.hp = Math.max(0, S.hp - cd().loss);
+    save();
+    const stage = $("#stage"), mon = $("#monCv"), hero = $("#stageHero");
+    const d = mon.getBoundingClientRect().left - hero.getBoundingClientRect().right + 12;
+    stage.style.setProperty("--lunge", Math.max(20, d) + "px");
+    stage.classList.remove("lose"); void stage.offsetWidth; stage.classList.add("lose");
+    Snd.play("swoosh");
+    setTimeout(() => { Snd.play("hit"); FX.hurt(hero); FX.flash("rgba(224,82,96,.4)", 380); FX.shake($("#app"), 450); }, 220);
+    setTimeout(() => stage.classList.remove("lose"), 850);
+    refreshBars();
+    const f = S.fails[q.id];
+    const sb = document.querySelector('[data-act="sol"]');
+    if (sb && f >= cd().solAfter) { sb.disabled = false; sb.textContent = "เฉลย"; sb.removeAttribute("title"); }
+    else if (sb) sb.textContent = "เฉลย (" + f + "/" + cd().solAfter + ")";
+    return '<div class="verdict lose"><span><b>พลาด!</b> เสีย ' + cd().loss + ' HP ลองอ่านข้อความด้านบนแล้วแก้ใหม่ได้เลย</span></div>';
+  }
+
+  function afterLose() {
+    if (S.hp <= 0) {
+      S.hp = maxHp(); save(); setTimeout(() => { Snd.play("faint"); FX.flash("rgba(90,10,25,.75)", 1000); FX.shake($("#app"), 600); }, 450);
+      modal('<div class="box"><h2>คุณหมดสติ</h2><p>ชาวบ้านหามคุณกลับโรงเตี๊ยมและรักษาจนหายดี ไม่เสียความคืบหน้าอะไรเลย ล้มได้ ลุกใหม่ได้ นี่แหละคือการเรียนเขียนโปรแกรม</p><button class="btn go" data-act="closemodal">กลับไปสู้ต่อ</button></div>');
+      refreshBars();
+    }
+  }
+
+  function levelUp() {
+    const l = levelOf(S.xp); Snd.play("levelup"); FX.levelUp($(".chip canvas"));
+    modal('<div class="box"><span class="rays" aria-hidden="true"></span><h2>เลื่อนระดับ! Lv ' + l + "</h2><p>คุณได้รับตำแหน่งใหม่: <b>" + titleOf(l) + '</b></p><button class="btn go" data-act="closemodal">ไปต่อ</button></div>');
+  }
+
+  function victory() {
+    const l = levelOf(S.xp), n = Object.values(S.done).filter((d) => d.sol).length; Snd.play("victory"); FX.flash("#f2c14e", 900); FX.fireworks(4200);
+    modal('<div class="box final"><span class="rays" aria-hidden="true"></span><h2>คำสาปถูกทำลายแล้ว</h2><p>ไพทอเนียกลับมาสงบสุข เพราะ ' + esc(S.name) + ' ผู้เขียนโค้ดตั้งแต่ <code>print()</code> จนถึงระบบคลังไอเทมที่ใช้ dataclass, property, exception และ comprehension ได้อย่างมั่นใจ</p>' +
+      '<div class="statrow"><span>ระดับ <b>' + l + "</b></span><span>XP <b>" + S.xp + "</b></span><span>ทอง <b>" + S.gold + "</b></span><span>ดูเฉลย <b>" + n + "</b> ครั้ง</span></div>" +
+      '<p>ก้าวต่อไปของนักเขียน Python ตัวจริง: ลองสร้างโปรเจกต์ของตัวเอง เขียนเทสต์ด้วย pytest ใช้ Git และอ่านโค้ดของคนอื่น ขอให้สนุกกับการเขียนโค้ดครับ</p>' +
+      '<button class="btn go" data-act="closemodal">กลับแผนที่</button></div>');
+    S.view = "map";
+  }
+
+  function refreshBars() {
+    const hp = $("#hpBar"); if (hp) hp.style.width = Math.round(S.hp / maxHp() * 100) + "%";
+    const t = $("#hpTxt"); if (t) t.textContent = S.hp + "/" + maxHp();
+    const bar = $(".bar");
+    if (bar) { const tmp = document.createElement("div"); tmp.innerHTML = header(); bar.innerHTML = tmp.firstChild.innerHTML; paintHero("heroCv", 3); paintAllPy(); }
+  }
+
+  /* ---------------- events ---------------- */
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("button"); if (!t) return;
+    if (t.matches(".btn.go, .btn.big, .qrow, .realm-head, .slot-main")) FX.click(e.clientX || 0, e.clientY || 0);
+    if (t.matches(".btn, .qrow, .realm-head, .cls, .logo") && !/^(sfx)$/.test(t.dataset.act || "")) Snd.play("click");
+    if (t.dataset.tab) {
+      ui.tab = t.dataset.tab; Snd.play("click");
+      const m = $(".quest"); if (m) { m.dataset.tab = ui.tab; m.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === ui.tab)); }
+      if (ui.tab === "arena") syncEditor();
+      return;
+    }
+    if (t.dataset.slot) {
+      const sl = store.slots.find((x) => x.id === t.dataset.slot);
+      if (sl) { S = sl; screen = "game"; ui.console = null; Snd.play("select"); FX.flash("#f08a3c", 400); render(); toTop(); }
+      return;
+    }
+    if (t.dataset.del) { ui.del = t.dataset.del; renderTitle(); return; }
+    if (t.dataset.delno) { ui.del = null; renderTitle(); return; }
+    if (t.dataset.delok) { store.slots = store.slots.filter((x) => x.id !== t.dataset.delok); ui.del = null; persist(); renderTitle(); return; }
+    if (t.dataset.cls) { S.cls = t.dataset.cls; save(); renderIntro(); return; }
+    if (t.dataset.realm != null) { const r = +t.dataset.realm; S.open = S.open === r ? -1 : r; save(); renderMap(); return; }
+    if (t.dataset.quest) { goQuest(+t.dataset.quest); return; }
+    if (t.dataset.go) { modal(""); goQuest(+t.dataset.go); return; }
+    switch (t.dataset.act) {
+      case "start": {
+        const n = $("#nameIn").value.trim();
+        if (!n) { $("#nameIn").focus(); return; }
+        if (store.slots.length >= MAX_SAVES) { toast("เซฟเต็ม 5 ช่องแล้ว ลบเซฟเก่าก่อน"); return; }
+        S.name = n; S.view = "map"; S.open = 0; S.hp = maxHp(); store.slots.push(S); screen = "game"; save(); Snd.play("start");
+        FX.flash("#f08a3c", 500); render(); break;
+      }
+      case "new": {
+        if (store.slots.length >= MAX_SAVES) { toast("เซฟเต็ม 5 ช่องแล้ว ลบเซฟเก่าก่อน"); return; }
+        S = fresh(); screen = "intro"; render(); toTop(); break;
+      }
+      case "title": modal(""); save(); screen = "title"; ui.del = null; render(); toTop(); break;
+      case "map": modal(""); if (screen !== "game") break; S.view = "map"; save(); render(); toTop(); break;
+      case "closemodal": modal(""); if (S.view === "map") render(); break;
+      case "run": execute("run"); break;
+      case "attack": execute("check"); break;
+      case "hint": ui.hint = !ui.hint; if (ui.hint) Snd.play("hint"); renderExtras(); break;
+      case "music": store.cfg.music = !store.cfg.music; Snd.setMusic(store.cfg.music); persist(); document.querySelectorAll('[data-act="music"]').forEach((b) => b.setAttribute("aria-pressed", store.cfg.music)); break;
+      case "sfx": store.cfg.sfx = !store.cfg.sfx; Snd.setSfx(store.cfg.sfx); persist(); document.querySelectorAll('[data-act="sfx"]').forEach((b) => b.setAttribute("aria-pressed", store.cfg.sfx)); if (store.cfg.sfx) Snd.play("click"); break;
+      case "reset": {
+        const q = qById(S.quest); $("#code").value = q.starter; delete S.drafts[q.id]; save(); syncEditor(); break;
+      }
+      case "sol": {
+        const q = qById(S.quest);
+        if (isDone(q.id)) { ui.solShown = true; ui.solAsk = false; } else if (S.sol[q.id]) { ui.solShown = true; } else ui.solAsk = true;
+        renderExtras(); break;
+      }
+      case "solok": { const q = qById(S.quest); S.sol[q.id] = true; ui.solAsk = false; ui.solShown = true; save(); renderExtras(); break; }
+      case "solno": ui.solAsk = false; renderExtras(); break;
+    }
+  });
+
+  document.addEventListener("input", (e) => {
+    if (e.target.id === "code") {
+      S.drafts[S.quest] = e.target.value; save(); syncEditor();
+    } else if (e.target.id === "nameIn") {
+      S.name = e.target.value;
+    }
+  });
+
+  document.addEventListener("scroll", (e) => {
+    if (e.target && e.target.id === "code") {
+      $("#hl").scrollTop = e.target.scrollTop; $("#hl").scrollLeft = e.target.scrollLeft; $("#gut").scrollTop = e.target.scrollTop;
+    }
+  }, true);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.id === "nameIn" && e.key === "Enter") { document.getElementById("startBtn").click(); return; }
+    if (e.target.id !== "code") return;
+    const ta = e.target;
+    const k = e.key.toLowerCase();
+    if (((e.ctrlKey || e.metaKey) && (k === "v" || k === "x" || k === "c")) || (e.shiftKey && k === "insert") || (e.ctrlKey && k === "insert")) { e.preventDefault(); toast("ห้ามคัดลอกหรือวางโค้ด ต้องพิมพ์เองเพื่อฝึกมือ"); return; }
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); execute("run"); return; }
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const s = ta.selectionStart, en = ta.selectionEnd;
+      if (e.shiftKey) {
+        const ls = ta.value.lastIndexOf("\n", s - 1) + 1;
+        if (ta.value.slice(ls, ls + 4) === "    ") { ta.value = ta.value.slice(0, ls) + ta.value.slice(ls + 4); ta.selectionStart = Math.max(ls, s - 4); ta.selectionEnd = Math.max(ls, en - 4); }
+      } else {
+        ta.value = ta.value.slice(0, s) + "    " + ta.value.slice(en); ta.selectionStart = ta.selectionEnd = s + 4;
+      }
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const s = ta.selectionStart, en = ta.selectionEnd;
+      const ls = ta.value.lastIndexOf("\n", s - 1) + 1;
+      const line = ta.value.slice(ls, s);
+      let indent = (line.match(/^ */) || [""])[0];
+      if (/:\s*$/.test(line)) indent += "    ";
+      ta.value = ta.value.slice(0, s) + "\n" + indent + ta.value.slice(en);
+      ta.selectionStart = ta.selectionEnd = s + 1 + indent.length;
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
+
+  /* ---------------- sound unlock (browsers need a tap first) ---------------- */
+  const unlockOnce = () => { Snd.unlock(); document.removeEventListener("pointerdown", unlockOnce, true); document.removeEventListener("keydown", unlockOnce, true); };
+  document.addEventListener("pointerdown", unlockOnce, true);
+  document.addEventListener("keydown", unlockOnce, true);
+
+  /* ---------------- no copy / paste of code: type it yourself ---------------- */
+  let toastTimer = null;
+  function toast(msg) {
+    let el = $("#toast");
+    if (!el) { el = document.createElement("div"); el.id = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+    el.textContent = msg; el.className = "show";
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.className = ""; }, 2600);
+  }
+  const GUARDED = ".scroll, .editor, .solbox, .console, .hintbox";
+  const blockCopy = (e) => {
+    if (e.target && e.target.closest && e.target.closest(GUARDED)) { e.preventDefault(); toast("ห้ามคัดลอกหรือวางโค้ด ต้องพิมพ์เองเพื่อฝึกมือ"); }
+  };
+  ["copy", "cut", "paste", "drop", "dragstart", "contextmenu"].forEach((ev) => document.addEventListener(ev, blockCopy, true));
+  document.addEventListener("dragover", (e) => { if (e.target.closest && e.target.closest(".editor")) e.preventDefault(); }, true);
+  document.addEventListener("beforeinput", (e) => {
+    if (e.target.id === "code" && /^insertFrom(Paste|Drop|Yank)|^deleteByCut/.test(e.inputType || "")) { e.preventDefault(); toast("ห้ามคัดลอกหรือวางโค้ด ต้องพิมพ์เองเพื่อฝึกมือ"); }
+  }, true);
+
+  /* ---------------- boot ---------------- */
+  function start() {
+    const d = readStore();
+    if (d) store = d;
+    store.slots = (store.slots || []).slice(0, MAX_SAVES).map((x) => Object.assign(fresh(), x)).filter((x) => x.name);
+    store.cfg = Object.assign({ sfx: true, music: true }, store.cfg);
+    Snd.flags.sfx = store.cfg.sfx !== false; Snd.flags.music = store.cfg.music !== false;
+    screen = "title";
+    render();
+    ensurePy(); // start downloading Python right away, while the player is in the menu
+  }
+  start();
+})();
+</script>
+</body>
+</html>
